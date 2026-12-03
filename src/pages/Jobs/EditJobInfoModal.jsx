@@ -13,7 +13,7 @@ import { JOB_CATEGORY_OPTIONS, JOB_LEVEL_OPTIONS, JOB_RESPONSIBLE_ROLE_OPTIONS }
 
 const jobInfoSchema = z.object({
     name: z.string().min(1, 'Tên hạng mục là bắt buộc'),
-    nickname: z.string().max(120, 'Nickname không được vượt quá 120 ký tự').optional().default(''),
+    unit: z.string().trim().optional().default(''),
     code: z.string().min(1, 'Mã hạng mục là bắt buộc'),
     costPrice: z.string().transform((val) => val.replace(/[^0-9,.]/g, '')).optional().default('0'),
     vinicoin: z.string().transform((val) => val.replace(/[^0-9,.]/g, '')).optional().default('0'),
@@ -51,7 +51,7 @@ export const EditJobInfoModal = ({ isOpen, onClose, job }) => {
         resolver: zodResolver(jobInfoSchema),
         defaultValues: {
             name: '',
-            nickname: '',
+            unit: '',
             code: '',
             costPrice: '',
             vinicoin: '',
@@ -71,7 +71,7 @@ export const EditJobInfoModal = ({ isOpen, onClose, job }) => {
             setIsAiRelated(Boolean(job.isBriefVideo));
             reset({
                 name: job.name,
-                nickname: job.nickname || '',
+                unit: job.unit ?? '',
                 code: job.code,
                 costPrice: String(Number(job.costPrice ?? 0)),
                 vinicoin: String(job.vinicoin || '0'),
@@ -122,7 +122,7 @@ export const EditJobInfoModal = ({ isOpen, onClose, job }) => {
             await updateJob({
                 id: job.id,
                 ...data,
-                nickname: data.nickname?.trim() || null,
+                unit: data.unit || null,
                 responsibleRole: data.responsibleRole || null,
                 costPrice: parseNumber(data.costPrice),
                 vinicoin: parseNumber(data.vinicoin),
@@ -148,10 +148,10 @@ export const EditJobInfoModal = ({ isOpen, onClose, job }) => {
                         />
                     </div>
                     <Input
-                        label="Nickname mặc định"
-                        {...register('nickname')}
-                        error={errors.nickname?.message}
-                        placeholder="Ví dụ: video"
+                        label="Đơn vị"
+                        {...register('unit')}
+                        error={errors.unit?.message}
+                        placeholder="Ví dụ: video, ảnh, bài"
                     />
                     <Input
                         label="Mã hạng mục *"
