@@ -73,7 +73,9 @@ export const ServicesPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(services, { initialSort: { key: 'code', direction: 'ascending' } });
+    } = useTableFeatures(services, {
+        initialSort: { key: 'code', direction: 'ascending' }, listKey: '/services', filterKey: searchTerm, isLoading
+    });
 
     const expandableIds = paginatedServices.filter(s => (s.serviceJobs || []).length > 0).map(s => s.id);
     const allExpanded = expandableIds.length > 0 && expandableIds.every(id => expandedIds.includes(id));

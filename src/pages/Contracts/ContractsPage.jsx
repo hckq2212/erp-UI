@@ -1,4 +1,4 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useClampListPage, useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { ContractTable } from '../../components/contracts/ContractTable';
 import { Button } from '../../components/ui/Button';
@@ -18,7 +18,7 @@ export const ContractsPage = () => {
         sortDir: 'DESC'
     });
 
-    const { data: data, isLoading: isLoadingContracts } = useGetContractsQuery(filters);
+    const { data, currentData, isLoading: isLoadingContracts } = useGetContractsQuery(filters);
     const { data: currentUser } = useGetMeQuery();
     const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -40,6 +40,7 @@ export const ContractsPage = () => {
     const handlePageChange = (newPage) => {
         setFilters(prev => ({ ...prev, page: newPage }));
     };
+    useClampListPage(filters.page, currentData?.meta?.totalPages, handlePageChange);
 
     const handleSortChange = (sortBy, sortDir) => {
         setFilters(prev => ({ ...prev, sortBy, sortDir, page: 1 }));

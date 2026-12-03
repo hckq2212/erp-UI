@@ -1,4 +1,4 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useClampListPage, useListSearchState } from '../../hooks/useListSearchState';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import {
   CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
@@ -76,7 +76,8 @@ export const PaymentOverviewPage = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedMonthDetail]);
 
-  const { data, isLoading, isFetching, isError, refetch } = useGetPaymentDashboardQuery(filters);
+  const { data, currentData, isLoading, isFetching, isError, refetch } = useGetPaymentDashboardQuery(filters);
+  useClampListPage(filters.page, currentData?.meta?.totalPages, (page) => setFilters((state) => ({ ...state, page })));
   const rows = data?.rows || [];
   const summary = data?.summary || {};
   const options = data?.filterOptions || {};

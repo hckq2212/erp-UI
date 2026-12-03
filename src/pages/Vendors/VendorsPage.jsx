@@ -36,7 +36,9 @@ export const VendorsPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(vendors, { initialSort: { key: 'name', direction: 'ascending' } });
+    } = useTableFeatures(vendors, {
+        initialSort: { key: 'name', direction: 'ascending' }, listKey: '/vendors', filterKey: searchTerm, isLoading
+    });
 
     const getSortIcon = (key) => {
         if (sortConfig?.key !== key) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;

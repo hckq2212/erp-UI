@@ -1,4 +1,4 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useListSearchState, useListState } from '../../hooks/useListSearchState';
 import { useGetJobsQuery } from '../../api/jobs';
 import { formatCurrency } from '../../utils/format';
 import { Plus, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
@@ -25,7 +25,7 @@ export const JobsPage = () => {
     const { data: jobsData = [], isLoading } = useGetJobsQuery();
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useListSearchState('/jobs');
-    const [categoryFilter, setCategoryFilter] = useState('ALL');
+    const [categoryFilter, setCategoryFilter] = useListState('/jobs', 'category', 'ALL');
 
     const jobs = useMemo(() => {
         const rawData = Array.isArray(jobsData) ? jobsData : (jobsData?.data || []);
@@ -49,7 +49,9 @@ export const JobsPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(jobs, { initialSort: { key: 'code', direction: 'ascending' } });
+    } = useTableFeatures(jobs, {
+        initialSort: { key: 'code', direction: 'ascending' }, listKey: '/jobs', filterKey: JSON.stringify([searchTerm, categoryFilter]), isLoading
+    });
 
     const getSortIcon = (key) => {
         if (sortConfig?.key !== key) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;

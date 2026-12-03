@@ -29,7 +29,9 @@ export const ServicePackageListPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(packages, { itemsPerPage: 12 });
+    } = useTableFeatures(packages, {
+        itemsPerPage: 12, listKey: '/service-packages', filterKey: searchTerm, isLoading
+    });
 
     return (
         <div className="animate-in fade-in duration-500 space-y-6">

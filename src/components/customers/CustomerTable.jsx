@@ -62,7 +62,7 @@ const CustomerRow = memo(({ customer, onNavigate }) => {
   );
 });
 
-export const CustomerTable = ({ customers = [], onEdit, onDelete, onView }) => {
+export const CustomerTable = ({ customers = [], onEdit, onDelete, onView, filterKey }) => {
   const navigate = useNavigate();
   const {
     data: paginatedCustomers,
@@ -72,7 +72,9 @@ export const CustomerTable = ({ customers = [], onEdit, onDelete, onView }) => {
     setCurrentPage,
     totalPages,
     totalItems
-  } = useTableFeatures(customers, { initialSort: { key: 'name', direction: 'ascending' } });
+  } = useTableFeatures(customers, {
+    initialSort: { key: 'name', direction: 'ascending' }, listKey: '/customers', filterKey
+  });
 
   const handleNavigate = useCallback((id) => {
     navigate(`/customers/${id}`);

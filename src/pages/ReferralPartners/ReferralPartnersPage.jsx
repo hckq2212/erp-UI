@@ -1,4 +1,4 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useListSearchState, useListState } from '../../hooks/useListSearchState';
 import { useGetReferralPartnersQuery } from '../../api/referralPartners';
 import { Users, Mail, Phone, MapPin, Plus, TrendingUp, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +16,7 @@ export const ReferralPartnersPage = () => {
     const { data: partnersData = [], isLoading } = useGetReferralPartnersQuery();
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useListSearchState('/referral-partners');
-    const [typeFilter, setTypeFilter] = useState('ALL');
+    const [typeFilter, setTypeFilter] = useListState('/referral-partners', 'type', 'ALL');
 
     const partners = useMemo(() => {
         const rawData = Array.isArray(partnersData) ? partnersData : (partnersData?.data || []);
@@ -40,7 +40,9 @@ export const ReferralPartnersPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(partners, { initialSort: { key: 'name', direction: 'ascending' } });
+    } = useTableFeatures(partners, {
+        initialSort: { key: 'name', direction: 'ascending' }, listKey: '/referral-partners', filterKey: JSON.stringify([searchTerm, typeFilter]), isLoading
+    });
 
     const getSortIcon = (key) => {
         if (sortConfig?.key !== key) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;

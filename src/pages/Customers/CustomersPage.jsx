@@ -119,6 +119,7 @@ export const CustomersPage = () => {
         ) : (
           <CustomerTable
             customers={filteredCustomers}
+            filterKey={JSON.stringify([filters.search, filters.source])}
           />
         )}
       </div>

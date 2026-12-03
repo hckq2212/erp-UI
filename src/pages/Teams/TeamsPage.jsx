@@ -61,7 +61,7 @@ export const TeamsPage = () => {
             />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <TeamsTable teams={teams} />
+                <TeamsTable teams={teams} filterKey={searchTerm} />
             </div>
 
             <TeamModal

@@ -1,6 +1,7 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useListSearchState, useListState } from '../../hooks/useListSearchState';
+import { useTableFeatures } from '../../hooks/useTableFeatures';
 import { Bell, Check, Clock, Search, Filter, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useGetMyNotificationsQuery, useMarkAsReadMutation } from '../../api/notifications';
 import { formatDate } from '../../utils/format';
 import { htmlToPlainText } from '../../utils/html';
@@ -10,9 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 export const NotificationsPage = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useListSearchState('/notifications');
-  const [filter, setFilter] = useState('ALL'); // 'ALL' | 'UNREAD' | 'READ'
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [filter, setFilter] = useListState('/notifications', 'status', 'ALL');
 
   const { data: notifications = [], isLoading, error } = useGetMyNotificationsQuery();
   const [markAsRead] = useMarkAsReadMutation();
@@ -59,17 +58,10 @@ export const NotificationsPage = () => {
     return result;
   }, [notifications, filter, searchTerm]);
 
-  // Pagination logic
-  const totalPages = Math.ceil(filteredNotifications.length / itemsPerPage);
-  const paginatedNotifications = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredNotifications.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredNotifications, currentPage]);
-
-  // Reset to page 1 when filter/search changes
-  useMemo(() => {
-    setCurrentPage(1);
-  }, [filter, searchTerm]);
+  const { data: paginatedNotifications, currentPage, setCurrentPage, totalPages } = useTableFeatures(
+    filteredNotifications,
+    { listKey: '/notifications', filterKey: JSON.stringify([filter, searchTerm]), isLoading }
+  );
 
   if (isLoading) {
     return (

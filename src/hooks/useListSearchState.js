@@ -1,22 +1,30 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 
-// Keep the applied search in the authenticated layout while list routes unmount.
+// Keep the applied state in the authenticated layout while list routes unmount.
 export function useListSearchState(listKey, initialFilters) {
-  const listSearches = useOutletContext();
+  return useListState(listKey, initialFilters ? 'filters' : 'search', initialFilters ?? '');
+}
+
+export function useListState(listKey, field, initialValue) {
+  const listStates = useOutletContext();
   const [state, setState] = useState(() => {
-    const search = listSearches.get(listKey) ?? '';
-    return initialFilters ? { ...initialFilters, search } : search;
+    const saved = listKey ? listStates?.get(listKey) : undefined;
+    return saved && Object.hasOwn(saved, field) ? saved[field] : initialValue;
   });
-  const search = typeof state === 'string' ? state : state.search;
 
   useEffect(() => {
-    if (search) {
-      listSearches.set(listKey, search);
-    } else {
-      listSearches.delete(listKey);
-    }
-  }, [listKey, listSearches, search]);
+    if (!listKey || !listStates) return;
+    listStates.set(listKey, { ...listStates.get(listKey), [field]: state });
+  }, [field, listKey, listStates, state]);
 
   return [state, setState];
+}
+
+export function useClampListPage(page, totalPages, setPage) {
+  useEffect(() => {
+    if (!Number.isInteger(totalPages)) return;
+    const lastPage = Math.max(1, totalPages);
+    if (page > lastPage) setPage(lastPage);
+  }, [page, setPage, totalPages]);
 }

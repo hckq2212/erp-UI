@@ -1,4 +1,4 @@
-import { useListSearchState } from '../../hooks/useListSearchState';
+import { useClampListPage, useListSearchState } from '../../hooks/useListSearchState';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OpportunityTable } from './OpportunityTable';
@@ -33,7 +33,7 @@ export const OpportunitiesPage = () => {
         sortDir: 'DESC'
     });
 
-    const { data, isLoading } = useGetOpportunitiesQuery(filters);
+    const { data, currentData, isLoading } = useGetOpportunitiesQuery(filters);
     const navigate = useNavigate();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [duplicateData, setDuplicateData] = useState(null);
@@ -59,6 +59,7 @@ export const OpportunitiesPage = () => {
     const handlePageChange = (newPage) => {
         setFilters(prev => ({ ...prev, page: newPage }));
     };
+    useClampListPage(filters.page, currentData?.meta?.totalPages, handlePageChange);
 
     const handleSortChange = (sortBy, sortDir) => {
         setFilters(prev => ({ ...prev, sortBy, sortDir, page: 1 }));
