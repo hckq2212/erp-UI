@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { fetchTaxInfo } from '../../../utils/tax';
 
 export const CustomerModal = ({
   isOpen,
@@ -22,34 +23,34 @@ export const CustomerModal = ({
 }) => {
   const [isFetchingTax, setIsFetchingTax] = useState(false);
 
-  // Tax ID Auto-fill logic
-  useEffect(() => {
-    const fetchInfo = async () => {
-      const cleanTaxId = leadInfo.leadTaxId?.replace(/[\s-]/g, '');
-      if (isOpen && customerStatus === 'POTENTIAL' && (cleanTaxId?.length === 10 || cleanTaxId?.length === 13)) {
-        setIsFetchingTax(true);
-        try {
-          const { fetchTaxInfo } = await import('../../../utils/tax');
-          const data = await fetchTaxInfo(cleanTaxId);
-          if (data) {
-            setLeadInfo(prev => ({
-              ...prev,
-              leadName: data.name || prev.leadName,
-              leadAddress: data.address || prev.leadAddress
-            }));
-            toast.info('Đã tự động điền thông tin doanh nghiệp');
-          }
-        } catch (err) {
-          console.error('Tax fetch failed:', err);
-        } finally {
-          setIsFetchingTax(false);
-        }
-      }
-    };
+  const cleanTaxId = leadInfo.leadTaxId?.replace(/[\s-]/g, '') ?? '';
 
-    const timer = setTimeout(fetchInfo, 500);
-    return () => clearTimeout(timer);
-  }, [leadInfo.leadTaxId, isOpen, customerStatus]);
+  useEffect(() => {
+    setIsFetchingTax(false);
+    if (!isOpen || customerStatus !== 'POTENTIAL' || !/^\d{10}(\d{3})?$/.test(cleanTaxId)) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsFetchingTax(true);
+      const data = await fetchTaxInfo(cleanTaxId, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+
+      setIsFetchingTax(false);
+      if (data) {
+        setLeadInfo(prev => ({
+          ...prev,
+          leadName: data.name,
+          leadAddress: data.address || prev.leadAddress
+        }));
+        toast.info('Đã tự động điền thông tin doanh nghiệp');
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cleanTaxId, isOpen, customerStatus, setLeadInfo]);
 
   const handleSave = () => {
     if (customerStatus === 'POTENTIAL') {
