@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OpportunityTable } from './OpportunityTable';
@@ -23,7 +24,7 @@ const COLUMNS = [
 ];
 
 export const OpportunitiesPage = () => {
-    const [filters, setFilters] = useState({
+    const [filters, setFilters] = useListSearchState('/opportunities', {
         search: '',
         status: 'ALL',
         page: 1,

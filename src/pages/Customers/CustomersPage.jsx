@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +18,7 @@ export const CustomersPage = () => {
   const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useListSearchState('/customers', {
     search: '',
     source: ''
   });

@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { ContractTable } from '../../components/contracts/ContractTable';
 import { Button } from '../../components/ui/Button';
@@ -8,7 +9,7 @@ import { useGetMeQuery } from '../../api/auth';
 import { ContractModal } from './ContractModal';
 
 export const ContractsPage = () => {
-    const [filters, setFilters] = useState({
+    const [filters, setFilters] = useListSearchState('/contracts', {
         search: '',
         status: 'ALL',
         page: 1,

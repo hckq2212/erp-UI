@@ -19,11 +19,13 @@ import { vi } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Briefcase, User, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { TASK_STATUS_COLORS, TASK_STATUS_LABELS } from '../../utils/enums';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getTaskDisplayName } from '../../utils/taskName';
 
 export const TaskSchedule = ({ tasks = [] }) => {
     const navigate = useNavigate();
+    const { search } = useLocation();
+    const openTask = (id) => navigate(`/tasks/${id}`, { state: { taskListSearch: search } });
     const [currentDate, setCurrentDate] = useState(new Date());
     const scrollRef = useRef(null);
 
@@ -153,7 +155,7 @@ export const TaskSchedule = ({ tasks = [] }) => {
                                     {/* Task Info Sidebar */}
                                     <div
                                         className="w-64 flex-shrink-0 p-4 border-r border-gray-100 bg-white group-hover:bg-blue-50 transition-colors cursor-pointer"
-                                        onClick={() => navigate(`/tasks/${task.id}`)}
+                                        onClick={() => openTask(task.id)}
                                     >
                                         <div className="text-[10px] font-mono text-blue-600 font-bold truncate mb-1">{task.code}</div>
                                         <div className="text-xs font-bold text-gray-900 line-clamp-2 leading-relaxed">{getTaskDisplayName(task)}</div>
@@ -188,7 +190,7 @@ export const TaskSchedule = ({ tasks = [] }) => {
                                                     width: pos.width,
                                                     marginLeft: '1px' // Grid offset
                                                 }}
-                                                onClick={() => navigate(`/tasks/${task.id}`)}
+                                                onClick={() => openTask(task.id)}
                                             >
                                                 <div className="flex items-center gap-2 overflow-hidden w-full">
                                                     <span className="text-[10px] font-black uppercase tracking-tighter text-inherit whitespace-nowrap bg-white/20 px-1.5 py-0.5 rounded">

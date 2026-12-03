@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import {
   Upload, Search, Download, Eye, RefreshCcw, Receipt,
@@ -37,7 +38,7 @@ export const VatInvoicesPage = () => {
   const contracts = data?.rows || [];
 
   // Bộ lọc
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useListSearchState('/finance/vat-invoices');
   const [selectedProjectId, setSelectedProjectId] = useState('all');
   const [selectedCustomerId, setSelectedCustomerId] = useState('all');
   const [fromDate, setFromDate] = useState('');

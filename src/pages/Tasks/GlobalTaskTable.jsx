@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, User, Briefcase, ChevronRight, Clock, AlertCircle, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { PROJECT_MANAGEMENT_ROLES, TASK_STATUS_LABELS, TASK_STATUS_COLORS } from '../../utils/enums';
@@ -100,6 +100,7 @@ export const GlobalTaskTable = ({
     className = ''
 }) => {
     const navigate = useNavigate();
+    const { pathname, search } = useLocation();
     const { data: user } = useGetMeQuery();
     const {
         data: paginatedTasks,
@@ -122,8 +123,9 @@ export const GlobalTaskTable = ({
     const isManager = PROJECT_MANAGEMENT_ROLES.includes(user?.role);
 
     const handleNavigate = useCallback((taskId) => {
-        navigate(`/tasks/${taskId}`);
-    }, [navigate]);
+        const state = pathname === '/tasks' ? { taskListSearch: search } : undefined;
+        navigate(`/tasks/${taskId}`, { state });
+    }, [navigate, pathname, search]);
 
     // Override internal state changes with external ones
     const handlePageChange = (page) => {

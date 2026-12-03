@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useGetJobsQuery } from '../../api/jobs';
 import { formatCurrency } from '../../utils/format';
 import { Plus, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
@@ -23,7 +24,7 @@ export const JobsPage = () => {
     const navigate = useNavigate();
     const { data: jobsData = [], isLoading } = useGetJobsQuery();
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/jobs');
     const [categoryFilter, setCategoryFilter] = useState('ALL');
 
     const jobs = useMemo(() => {

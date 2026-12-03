@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -85,7 +86,7 @@ export const AnnouncementsPage = () => {
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
   const isManager = MANAGE_ROLES.includes(user?.role);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useListSearchState('/announcements');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
   const [scopeType, setScopeType] = useState('');

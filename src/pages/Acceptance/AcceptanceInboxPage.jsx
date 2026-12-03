@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState } from 'react';
 import { useGetAcceptanceRequestsQuery } from '../../api/acceptances';
 import { CheckCircle2, XCircle, Clock, Search, Filter, Eye, FileText, ChevronRight } from 'lucide-react';
@@ -8,7 +9,7 @@ import { useGetMeQuery } from '../../api/auth';
 
 export const AcceptanceInboxPage = () => {
     const { data: currentUser } = useGetMeQuery();
-    const [filters, setFilters] = useState({ search: '', status: 'ALL' });
+    const [filters, setFilters] = useListSearchState('/acceptance', { search: '', status: 'ALL' });
     const { data: requestsResult = [], isLoading } = useGetAcceptanceRequestsQuery(filters);
     const requests = Array.isArray(requestsResult) ? requestsResult : (requestsResult?.data || []);
     const [selectedRequest, setSelectedRequest] = useState(null);

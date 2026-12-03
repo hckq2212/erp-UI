@@ -11,6 +11,7 @@ export const Layout = ({ children }) => {
   useSSE();
   const { data: me } = useGetMeQuery();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [listSearches] = useState(() => new Map());
   const location = useLocation();
   const isChatPage = location.pathname.startsWith('/chat');
 
@@ -37,7 +38,7 @@ export const Layout = ({ children }) => {
       <Sidebar isCollapsed={isSidebarCollapsed} />
       <div className={`${isSidebarCollapsed ? 'pl-20' : 'pl-64'} pt-16 transition-all duration-300 ease-in-out ${isChatPage ? 'h-screen flex flex-col overflow-hidden' : ''}`}>
         <main className={isChatPage ? 'flex-1 h-[calc(100vh-64px)] p-0 overflow-hidden' : 'p-8 pt-0'}>
-          {children || <Outlet />}
+          {children || <Outlet context={listSearches} />}
         </main>
       </div>
     </div>

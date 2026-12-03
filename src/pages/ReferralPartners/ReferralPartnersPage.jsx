@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useGetReferralPartnersQuery } from '../../api/referralPartners';
 import { Users, Mail, Phone, MapPin, Plus, TrendingUp, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +15,7 @@ export const ReferralPartnersPage = () => {
     const navigate = useNavigate();
     const { data: partnersData = [], isLoading } = useGetReferralPartnersQuery();
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/referral-partners');
     const [typeFilter, setTypeFilter] = useState('ALL');
 
     const partners = useMemo(() => {

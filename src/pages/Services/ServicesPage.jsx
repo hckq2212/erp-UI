@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useNavigate } from 'react-router-dom';
 import { useGetServicesQuery, useDeleteServiceMutation, useCreateServiceMutation, useBulkDeleteServicesMutation } from '../../api/services';
 import { useGetMeQuery } from '../../api/auth';
@@ -23,7 +24,7 @@ export const ServicesPage = () => {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [selectedService, setSelectedService] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/services');
     const [isSelectionMode, setIsSelectionMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [expandedIds, setExpandedIds] = useState([]);

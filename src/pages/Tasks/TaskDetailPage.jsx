@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit, Calendar, User, Users, UserPlus, FileText, CheckCircle2, Clock, AlertCircle, Upload, Link as LinkIcon, X, ListChecks, Bell, History, MessageSquare, Paperclip, Plus, Play, Send } from 'lucide-react';
 import { useGetTaskQuery, useSubmitTaskResultMutation, useSubmitTaskResultFileMutation, useSubmitTaskResultForReviewMutation, useRequestReworkMutation, useApproveByCustomerMutation, useRequestSupportMutation, useRespondToSupportMutation, useReturnSupportMutation, useRequestReturnSupportMutation, useSendTaskReminderMutation, useUpdateTaskMutation, useStartTaskMutation } from '../../api/tasks';
 import { useGetTaskReviewsQuery } from '../../api/taskReviews';
@@ -30,6 +30,7 @@ const COMPLETED_SUBTASK_STATUSES = new Set(['INTERNAL_COMPLETED', 'COMPLETED', '
 export const TaskDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { state } = useLocation();
     const { data: user } = useGetMeQuery();
     const { data: task, isLoading: isTaskLoading, error } = useGetTaskQuery(id);
     const { data: reviews } = useGetTaskReviewsQuery(id);
@@ -504,16 +505,20 @@ export const TaskDetailPage = () => {
         );
     }
 
+    const taskListSearch = state?.taskListSearch;
+    const project = typeof taskListSearch === 'string' ? null : task.project;
+    const backTo = project?.id ? `/projects/${project.id}` : `/tasks${taskListSearch ?? ''}`;
+
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="space-y-2">
                     <button
-                        onClick={() => task.project?.id ? navigate(`/projects/${task.project.id}`) : navigate('/tasks')}
+                        onClick={() => navigate(backTo)}
                         className="group flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors font-medium text-sm"
                     >
                         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                        <span>{task.project?.id ? `Quay lại dự án: ${task.project.name}` : 'Quay lại danh sách công việc'}</span>
+                        <span>{project?.id ? `Quay lại dự án: ${project.name}` : 'Quay lại danh sách công việc'}</span>
                     </button>
 
                     <div className="flex flex-wrap items-center gap-4">

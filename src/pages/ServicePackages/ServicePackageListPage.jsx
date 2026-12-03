@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGetServicePackagesQuery } from '../../api/servicePackages';
@@ -11,7 +12,7 @@ import { formatCurrency } from '../../utils/format';
 export const ServicePackageListPage = () => {
     const navigate = useNavigate();
     const { data: packagesData = [], isLoading } = useGetServicePackagesQuery();
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/service-packages');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     const packages = useMemo(() => {

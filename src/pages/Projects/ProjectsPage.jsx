@@ -1,11 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { ProjectTable } from '../../components/projects/ProjectTable';
 import { TableFilters } from '../../components/ui/TableFilters';
 import { PROJECT_STATUS_LABELS } from '../../utils/enums';
 import { useGetProjectsQuery } from '../../api/projects';
 
 export const ProjectsPage = () => {
-    const [filters, setFilters] = useState({
+    const [filters, setFilters] = useListSearchState('/projects', {
         search: '',
         status: 'ALL',
         page: 1,

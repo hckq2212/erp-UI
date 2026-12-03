@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import {
   CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
@@ -53,8 +54,8 @@ export const PaymentOverviewPage = () => {
     projectManagerId: '', projectStatus: '', paymentStatus: '',
     confirmationStatus: '', paymentMonth: '', page: 1, limit: 10
   };
-  const [filters, setFilters] = useState(baseFilters);
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useListSearchState('/finance/overview', baseFilters);
+  const [search, setSearch] = useState(filters.search);
 
   // Target cho modal upload tài liệu
   const [documentTarget, setDocumentTarget] = useState(null);

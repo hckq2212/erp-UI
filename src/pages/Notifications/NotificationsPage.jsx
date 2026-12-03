@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { Bell, Check, Clock, Search, Filter, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useGetMyNotificationsQuery, useMarkAsReadMutation } from '../../api/notifications';
@@ -8,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export const NotificationsPage = () => {
   const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useListSearchState('/notifications');
   const [filter, setFilter] = useState('ALL'); // 'ALL' | 'UNREAD' | 'READ'
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
