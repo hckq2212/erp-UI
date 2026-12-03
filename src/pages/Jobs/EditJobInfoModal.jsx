@@ -20,7 +20,7 @@ const jobInfoSchema = z.object({
     timeToComplete: z.string().transform((val) => val.replace(/[^0-9.]/g, '')).optional().default('0'),
     description: z.string().max(5000, 'Mô tả công việc không được vượt quá 5000 ký tự').optional().default(''),
     sampleDocumentUrl: z.string().trim().max(2048, 'Link tài liệu mẫu không được vượt quá 2048 ký tự').refine((val) => !val || /^https?:\/\/\S+$/i.test(val), 'Link tài liệu mẫu phải bắt đầu bằng http:// hoặc https://').optional().default(''),
-    level: z.enum(['A', 'B', 'C']).default('A'),
+    level: z.enum(JOB_LEVEL_OPTIONS.map(({ value }) => value)).default('A'),
     responsibleRole: z.enum([
         'CONTENT_CREATOR',
         'EDITOR',
