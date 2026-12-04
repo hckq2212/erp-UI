@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import { ChevronDown, ChevronUp, Coins, Trash2 } from 'lucide-react';
 import { formatNumber, parseNumber } from '../../utils/format';
 import { canEditServiceBudget, isServiceBudgetEligible, budgetLockedMessage } from './serviceBudget';
+import { getQuotationPackageKey, updateQuotationPackageQuantity, updateQuotationPackageServiceQuantity } from './quotationPackageQuantities';
 
 export const normalizeServiceJobs = (jobs = []) => jobs.map((serviceJob) => {
   const job = serviceJob.job || serviceJob;
@@ -48,6 +49,7 @@ export const QuotationServicePricingTable = ({
   disabled = false,
   customOnly = false,
   showServiceDescriptions = false,
+  editPackageServiceQuantities = false,
   minimumItems = 0,
   emptyMessage = 'Chưa có dịch vụ.',
   children,
@@ -56,6 +58,7 @@ export const QuotationServicePricingTable = ({
   const priceType = customOnly ? 'custom' : requestedPriceType;
   const canEditPrices = mode !== 'readonly' && !disabled;
   const canEditStructure = mode === 'edit' && !disabled;
+  const canEditPackageServiceQuantities = canEditStructure && editPackageServiceQuantities;
   const showActions = canEditStructure;
   const columnCount = (priceType === 'custom' ? 10 : 9) - (customOnly ? 2 : 0) + (showActions ? 1 : 0);
 
@@ -100,12 +103,14 @@ export const QuotationServicePricingTable = ({
         return;
       }
 
-      const key = String(item.packageKey || item.servicePackageId || packageName);
+      const key = getQuotationPackageKey(item);
       if (!packages[key]) {
         packages[key] = {
           key,
           name: packageName,
           quantity: Number(item.packageQuantity || 1),
+          quantityInput: item.packageQuantityInput,
+          quantityError: item.packageQuantityError,
           costPrice: 0,
           minPrice: 0,
           recommendedPrice: 0,
@@ -230,6 +235,10 @@ export const QuotationServicePricingTable = ({
   };
 
   const handlePackageQuantityChange = (packageKey, value) => {
+    if (canEditPackageServiceQuantities) {
+      setItems((previous) => updateQuotationPackageQuantity(previous, packageKey, value));
+      return;
+    }
     const quantity = parseInt(value, 10) || 1;
     setItems((previous) => previous.map((item) => String(item.packageKey || item.servicePackageId || item.packageName) === String(packageKey)
       ? { ...item, packageQuantity: quantity, quantity: Number(item.norm || 1) * quantity }
@@ -306,7 +315,15 @@ export const QuotationServicePricingTable = ({
                       )}
                     </div>
                   </td>
-                  <td className="px-2 py-2 text-center">{canEditStructure ? <><input type="number" min="1" value={pkg.quantity} onChange={(event) => handlePackageQuantityChange(pkg.key, event.target.value)} className="w-10 rounded border-2 border-blue-200 bg-white py-1 text-center text-sm font-bold text-blue-900" /><span className="ml-1 text-[10px] font-black uppercase text-blue-400">Gói</span></> : <span className="font-bold text-blue-900">{pkg.quantity} Gói</span>}</td>
+                  <td className="px-2 py-2 text-center">
+                    {canEditStructure ? (
+                      <>
+                        <input type="number" min="1" aria-label={`Số gói ${pkg.name}`} aria-invalid={Boolean(pkg.quantityError)} value={pkg.quantityInput ?? pkg.quantity} onChange={(event) => handlePackageQuantityChange(pkg.key, event.target.value)} className={`${canEditPackageServiceQuantities ? 'w-16' : 'w-10'} rounded border-2 border-blue-200 bg-white py-1 text-center text-sm font-bold text-blue-900`} />
+                        <span className="ml-1 text-[10px] font-black uppercase text-blue-400">Gói</span>
+                        {pkg.quantityError && <p className="mt-1 text-xs text-red-600" role="alert">{pkg.quantityError}</p>}
+                      </>
+                    ) : <span className="font-bold text-blue-900">{pkg.quantity} Gói</span>}
+                  </td>
                   <td className="px-4 py-2 text-right text-sm font-bold text-blue-900">{formatNumber(pkg.costPrice)}</td>
                   <td className="px-4 py-2 text-right text-sm font-bold text-blue-900">
                     {packageHasBudget ? (
@@ -357,7 +374,27 @@ export const QuotationServicePricingTable = ({
                         </div>
                         {renderServiceDescription(item)}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-center text-[11px] text-gray-500">{item.norm} {item.unit ? `${item.unit} / gói` : '/ gói'}</td>
+                      <td className="px-2 py-2 text-center text-[11px] text-gray-500">
+                        <div className="whitespace-nowrap">
+                          {canEditPackageServiceQuantities ? (
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              aria-label={`Số lượng mỗi gói của ${item.serviceName}`}
+                              aria-invalid={item.normInput !== undefined}
+                              value={item.normInput ?? norm}
+                              onChange={(event) => {
+                                const { value } = event.target;
+                                setItems((previous) => updateQuotationPackageServiceQuantity(previous, item.originalIndex, value));
+                              }}
+                              className="w-16 rounded border border-gray-300 py-1 text-center text-sm aria-invalid:border-red-500"
+                            />
+                          ) : item.norm}
+                          {' '}{item.unit ? `${item.unit} / gói` : '/ gói'}
+                        </div>
+                        {item.normInput !== undefined && <p className="mt-1 text-red-600" role="alert">Nhập số nguyên dương hợp lệ.</p>}
+                      </td>
                       <td className="px-4 py-2 text-right text-sm text-gray-600">{formatNumber(getEffectiveCostPrice(item) * norm)}</td>
                       <td className="px-4 py-1.5">
                         {isBudgetAllowed ? (

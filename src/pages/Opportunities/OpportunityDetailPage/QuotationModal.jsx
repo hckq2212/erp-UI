@@ -12,6 +12,7 @@ import {
   QuotationServicePricingTable,
   roundToTenThousands,
 } from '../../../components/quotations/QuotationServicePricingTable';
+import { hasInvalidPackageQuantities } from '../../../components/quotations/quotationPackageQuantities';
 import { formatNumber } from '../../../utils/format';
 
 const selectStyles = (focusColor) => ({
@@ -60,6 +61,7 @@ const createPricingItem = (service, overrides = {}) => {
 export const QuotationModal = ({ opportunity, isOpen, onClose, onSubmit, editQuotation = null, isSubmitting = false }) => {
   const initializedDraft = useRef(null);
   const [items, setItems] = useState([]);
+  const hasInvalidQuantities = hasInvalidPackageQuantities(items);
   const [priceType, setPriceType] = useState('custom');
   const [notes, setNotes] = useState('');
   const [showAddService, setShowAddService] = useState(false);
@@ -159,6 +161,7 @@ export const QuotationModal = ({ opportunity, isOpen, onClose, onSubmit, editQuo
   };
 
   const handleSubmit = () => {
+    if (hasInvalidQuantities) return;
     if (!isEditMode && incompleteAiJobs.length > 0) return toast.warning(`Vui lòng điền đầy đủ giá vốn job AI trước khi tạo báo giá: ${[...new Set(incompleteAiJobs.map((job) => job.name))].join(', ')}`);
     const payload = {
       note: notes,
@@ -190,14 +193,15 @@ export const QuotationModal = ({ opportunity, isOpen, onClose, onSubmit, editQuo
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="flex max-h-[90vh] w-full max-w-[95vw] flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
     <div className="flex items-center justify-between border-b p-6"><div className="flex items-center gap-2"><FileText className="h-5 w-5 text-blue-600" /><h3 className="text-lg font-semibold">{isEditMode ? 'Chỉnh sửa báo giá' : `Báo giá ${opportunity?.name}`}</h3></div><button type="button" onClick={onClose}><X className="h-5 w-5 text-gray-500" /></button></div>
     {isLoading ? <div className="flex justify-center p-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" /></div> : <div className="overflow-y-auto p-6">
-      <QuotationServicePricingTable items={items} setItems={setItems} priceType={priceType} setPriceType={setPriceType} servicesById={servicesById} mode="edit" minimumItems={1} showServiceDescriptions>
+      <QuotationServicePricingTable items={items} setItems={setItems} priceType={priceType} setPriceType={setPriceType} servicesById={servicesById} mode="edit" minimumItems={1} showServiceDescriptions editPackageServiceQuantities>
         <div className="mb-6 space-y-2">
           {!showAddService ? <button type="button" onClick={() => setShowAddService(true)} className="flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 text-blue-600"><Plus className="h-4 w-4" />Thêm dịch vụ</button> : <div className="flex items-end gap-3 rounded-xl bg-gray-50 p-4"><div className="flex-1"><label className="mb-2 block text-sm">Chọn dịch vụ lẻ</label><Select options={serviceOptions} value={serviceOptions.find((option) => String(option.value) === selectedServiceId) || null} onChange={(option) => setSelectedServiceId(option ? String(option.value) : '')} isClearable menuPortalTarget={document.body} styles={selectStyles('#fb923c')} /></div><button type="button" onClick={handleAddService} className="rounded-lg bg-blue-600 px-4 py-2 text-white">Thêm</button><button type="button" onClick={() => setShowAddService(false)} className="rounded-lg border px-4 py-2">Hủy</button></div>}
           {!showAddPackage ? <button type="button" onClick={() => setShowAddPackage(true)} className="flex items-center gap-2 rounded-lg border border-indigo-600 px-4 py-2 text-indigo-600"><Briefcase className="h-4 w-4" />Thêm gói</button> : <div className="flex items-end gap-3 rounded-xl bg-indigo-50 p-4"><div className="flex-1"><label className="mb-2 block text-sm">Chọn gói dịch vụ</label><Select options={packageOptions} value={packageOptions.find((option) => String(option.value) === selectedPackageId) || null} onChange={(option) => setSelectedPackageId(option ? String(option.value) : '')} isClearable menuPortalTarget={document.body} styles={selectStyles('#6366f1')} /></div><button type="button" onClick={handleAddPackage} className="rounded-lg bg-indigo-600 px-4 py-2 text-white">Áp dụng gói</button><button type="button" onClick={() => setShowAddPackage(false)} className="rounded-lg border px-4 py-2">Hủy</button></div>}
         </div>
       </QuotationServicePricingTable>
       <div className="mb-6"><label className="mb-2 block text-sm font-medium">Ghi chú</label><textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="w-full rounded-lg border px-3 py-2" /></div>
-      <div className="flex gap-3 border-t pt-6"><button type="button" onClick={handleSubmit} disabled={items.length === 0 || isSubmitting || (!isEditMode && incompleteAiJobs.length > 0)} className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50">{isSubmitting ? 'Đang xử lý...' : isEditMode ? 'Cập nhật' : 'Tạo báo giá'}</button><button type="button" onClick={onClose} className="rounded-lg px-6 py-2">Đóng</button></div>
+      {hasInvalidQuantities && <p className="mb-2 text-sm text-red-600">Hãy kiểm tra số gói và số lượng dịch vụ trước khi lưu.</p>}
+      <div className="flex gap-3 border-t pt-6"><button type="button" onClick={handleSubmit} disabled={items.length === 0 || hasInvalidQuantities || isSubmitting || (!isEditMode && incompleteAiJobs.length > 0)} className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50">{isSubmitting ? 'Đang xử lý...' : isEditMode ? 'Cập nhật' : 'Tạo báo giá'}</button><button type="button" onClick={onClose} className="rounded-lg px-6 py-2">Đóng</button></div>
     </div>}
   </div></div>;
 };
