@@ -47,6 +47,7 @@ export const QuotationServicePricingTable = ({
   mode = 'edit',
   disabled = false,
   customOnly = false,
+  showServiceDescriptions = false,
   minimumItems = 0,
   emptyMessage = 'Chưa có dịch vụ.',
   children,
@@ -57,6 +58,28 @@ export const QuotationServicePricingTable = ({
   const canEditStructure = mode === 'edit' && !disabled;
   const showActions = canEditStructure;
   const columnCount = (priceType === 'custom' ? 10 : 9) - (customOnly ? 2 : 0) + (showActions ? 1 : 0);
+
+  const renderServiceDescription = (item) => {
+    if (!showServiceDescriptions) return null;
+    if (!canEditStructure) {
+      return item.description?.trim() && (
+        <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-relaxed text-gray-600">{item.description}</p>
+      );
+    }
+    return (
+      <textarea
+        rows={2}
+        value={item.description ?? ''}
+        onChange={(event) => {
+          const description = event.target.value;
+          setItems((previous) => previous.map((row, index) => index === item.originalIndex ? { ...row, description } : row));
+        }}
+        aria-label={`Mô tả dịch vụ ${item.serviceName}`}
+        placeholder="Mô tả dịch vụ"
+        className="mt-1 block w-full min-w-40 resize-y rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 focus:border-blue-500 focus:outline-none"
+      />
+    );
+  };
 
   const totals = useMemo(() => getServicePricingTotals(items), [items]);
   const overallProfitMargin = totals.revenue > 0
@@ -332,6 +355,7 @@ export const QuotationServicePricingTable = ({
                             </span>
                           )}
                         </div>
+                        {renderServiceDescription(item)}
                       </td>
                       <td className="whitespace-nowrap px-2 py-2 text-center text-[11px] text-gray-500">{item.norm} {item.unit ? `${item.unit} / gói` : '/ gói'}</td>
                       <td className="px-4 py-2 text-right text-sm text-gray-600">{formatNumber(getEffectiveCostPrice(item) * norm)}</td>
@@ -388,6 +412,7 @@ export const QuotationServicePricingTable = ({
                           </span>
                         )}
                       </div>
+                      {renderServiceDescription(item)}
                     </td>
                     <td className="px-2 py-2 text-center">{canEditStructure ? <div className="flex items-center justify-center gap-1"><input type="number" min="1" value={item.quantity} onChange={(event) => handleStandaloneQuantityChange(item.originalIndex, event.target.value)} className="w-10 rounded border border-gray-300 py-1 text-center text-sm" /><span className="text-[10px] font-bold uppercase text-gray-400">{item.unit}</span></div> : <span className="font-bold">{item.quantity} {item.unit}</span>}</td>
                     <td className="px-4 py-3 text-right text-sm">{formatNumber(getEffectiveCostPrice(item))}</td>

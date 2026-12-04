@@ -727,6 +727,9 @@ export const ContractInfo = ({ contract, projectId, project, budgetSummary = nul
                                                                             </button>
                                                                         )}
                                                                     </div>
+                                                                    {item.description?.trim() && (
+                                                                        <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-relaxed text-gray-600">{item.description}</p>
+                                                                    )}
                                                                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-400">
                                                                         {item.addendumInfo?.type === 'ADD_SERVICES' && item.addendumInfo.name && <span>Phụ lục: {item.addendumInfo.name}</span>}
                                                                         <span>

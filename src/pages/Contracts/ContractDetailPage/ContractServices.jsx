@@ -3,11 +3,15 @@ import { Layers, Briefcase } from 'lucide-react';
 export const ContractServices = ({ contractServices = [] }) => {
   // Group and aggregate services to avoid listing duplicate lines (since quantity is stored as multiple rows)
   const aggregated = contractServices.reduce((acc, item) => {
-    const key = `${item.serviceId || item.id}_${item.isPackageService}_${item.packageName || ''}_${item.sellingPrice}_${item.budget || 0}`;
+    const key = JSON.stringify([
+      item.serviceId || item.id, item.isPackageService, item.packageName || '',
+      String(item.sellingPrice), String(item.budget || 0), item.description ?? ''
+    ]);
     if (!acc[key]) {
       acc[key] = {
         id: item.id,
         name: item.name || item.service?.name || 'Chưa xác định',
+        description: item.description,
         sellingPrice: Number(item.sellingPrice || 0),
         budget: Number(item.budget || 0),
         isPackageService: !!item.isPackageService,
@@ -74,7 +78,10 @@ export const ContractServices = ({ contractServices = [] }) => {
                 <tbody className="divide-y divide-gray-100">
                   {standaloneServices.map((item) => (
                     <tr key={item.id} className="bg-white hover:bg-gray-50/50">
-                      <td className="px-6 py-4 font-medium text-gray-900">{item.name}</td>
+                      <td className="px-6 py-4 font-medium text-gray-900">
+                        {item.name}
+                        {item.description?.trim() && <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs font-normal text-gray-600">{item.description}</p>}
+                      </td>
                       <td className="px-6 py-4 text-center">{item.quantity}</td>
                       <td className="px-6 py-4 text-right">{item.sellingPrice.toLocaleString('vi-VN')} đ</td>
                       <td className="px-6 py-4 text-right">{(item.budget * item.quantity).toLocaleString('vi-VN')} đ</td>
@@ -129,6 +136,7 @@ export const ContractServices = ({ contractServices = [] }) => {
                             <td className="px-6 py-3 text-gray-700 pl-8 relative">
                               <span className="absolute left-4 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
                               {item.name}
+                              {item.description?.trim() && <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs text-gray-600">{item.description}</p>}
                             </td>
                             <td className="px-6 py-3 text-center">{item.quantity}</td>
                             <td className="px-6 py-3 text-right">{item.sellingPrice.toLocaleString('vi-VN')} đ</td>

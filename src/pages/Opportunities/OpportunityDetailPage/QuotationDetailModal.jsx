@@ -70,10 +70,11 @@ export const QuotationDetailModal = ({
       serviceId,
       opportunityServiceId: detail.opportunityServiceId || detail.opportunityService?.id || opportunityService?.id,
       serviceName: detail.name || detail.service?.name || 'Dịch vụ',
+      description: detail.description,
       quantity,
       packageQuantity,
       norm: isPackageService ? quantity / packageQuantity : 1,
-      packageKey: isPackageService ? detail.servicePackageId || packageName : undefined,
+      packageKey: isPackageService ? detail.packageKey || detail.servicePackageId || packageName : undefined,
       packageName: isPackageService ? packageName : 'STANDALONE',
       servicePackageId: detail.servicePackageId,
       unit: detail.service?.unit || detail.unit || '',
@@ -205,6 +206,7 @@ export const QuotationDetailModal = ({
                   items={pricingItems}
                   priceType="custom"
                   mode="readonly"
+                  showServiceDescriptions
                   emptyMessage="Báo giá chưa có dịch vụ."
                 />
               </div>
