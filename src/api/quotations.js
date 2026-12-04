@@ -19,6 +19,21 @@ export const quotationsApi = api.injectEndpoints({
       query: (id) => `/quotations/${id}`,
       providesTags: (result, error, id) => [{ type: 'Quotations', id }],
     }),
+    getQuotationExportPreview: builder.query({
+      query: (id) => `/quotations/${id}/export-preview`,
+      keepUnusedDataFor: 0,
+    }),
+    downloadQuotation: builder.mutation({
+      query: ({ id, deliverables }) => ({
+        url: `/quotations/${id}/export`,
+        method: 'POST',
+        body: { deliverables },
+        responseHandler: async (response) => {
+          if (!response.ok) return response.json();
+          return URL.createObjectURL(await response.blob());
+        },
+      }),
+    }),
     getQuotationsByOpportunity: builder.query({
       query: (opportunityId) => `/quotations/opportunity/${opportunityId}`,
       providesTags: (result, error, opportunityId) =>
@@ -117,6 +132,8 @@ export const quotationsApi = api.injectEndpoints({
 export const {
   useGetQuotationsQuery,
   useGetQuotationQuery,
+  useGetQuotationExportPreviewQuery,
+  useDownloadQuotationMutation,
   useGetQuotationsByOpportunityQuery,
   useCreateQuotationMutation,
   useUpdateQuotationMutation,
