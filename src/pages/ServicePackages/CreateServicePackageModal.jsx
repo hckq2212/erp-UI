@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { formatCurrency } from '../../utils/format';
+import { createPackageItem, SortablePackageItem, SortablePackageItems } from './SortablePackageItems';
 
 export const CreateServicePackageModal = ({ isOpen, onClose }) => {
     const [createPackage, { isLoading }] = useCreateServicePackageMutation();
@@ -43,22 +44,18 @@ export const CreateServicePackageModal = ({ isOpen, onClose }) => {
         description: '',
     });
 
-    const [selectedItems, setSelectedItems] = useState([
-        { serviceId: '', defaultQuantity: 1 }
-    ]);
+    const [selectedItems, setSelectedItems] = useState(() => [createPackageItem()]);
 
     const addItem = () => {
-        setSelectedItems([...selectedItems, { serviceId: '', defaultQuantity: 1 }]);
+        setSelectedItems([...selectedItems, createPackageItem()]);
     };
 
     const removeItem = (index) => {
         setSelectedItems(selectedItems.filter((_, i) => i !== index));
     };
 
-    const handleItemChange = (index, field, value) => {
-        const updated = [...selectedItems];
-        updated[index] = { ...updated[index], [field]: value };
-        setSelectedItems(updated);
+    const handleItemChange = (id, changes) => {
+        setSelectedItems(items => items.map(item => item.id === id ? { ...item, ...changes } : item));
     };
 
     const handleMenuScrollToBottom = () => {
@@ -93,7 +90,7 @@ export const CreateServicePackageModal = ({ isOpen, onClose }) => {
             toast.success('Tạo gói dịch vụ thành công');
             onClose();
             setFormData({ name: '', description: '' });
-            setSelectedItems([{ serviceId: '', defaultQuantity: 1 }]);
+            setSelectedItems([createPackageItem()]);
         } catch (err) {
             toast.error(err?.data?.message || 'Có lỗi xảy ra khi tạo gói dịch vụ');
         }
@@ -140,7 +137,7 @@ export const CreateServicePackageModal = ({ isOpen, onClose }) => {
 
     const totalPackagePrice = useMemo(() => {
         return selectedItems.reduce((acc, item) => {
-            const service = allServices.find(s => s.id === item.serviceId);
+            const service = allServices.find(s => s.id === item.serviceId) || item.option?.service;
             return acc + (service?.costPrice || 0) * (item.defaultQuantity || 0);
         }, 0);
     }, [selectedItems, allServices]);
@@ -194,6 +191,7 @@ export const CreateServicePackageModal = ({ isOpen, onClose }) => {
                             <button
                                 type="button"
                                 onClick={addItem}
+                                disabled={isLoading}
                                 className="text-blue-600 hover:text-blue-700 text-xs font-bold flex items-center gap-1.5 hover:bg-blue-50 px-3 py-2 rounded-xl transition-all"
                             >
                                 <Plus className="w-4 h-4" />
@@ -201,69 +199,83 @@ export const CreateServicePackageModal = ({ isOpen, onClose }) => {
                             </button>
                         </div>
 
-                        <div className="space-y-3">
-                            {selectedItems.map((item, index) => {
-                                const options = getOptions(index);
-                                const selectedOption = options.find(opt => opt.value === item.serviceId);
+                        <SortablePackageItems items={selectedItems} onReorder={setSelectedItems}>
+                            <div className="space-y-3">
+                                {selectedItems.map((item, index) => {
+                                    const options = getOptions(index);
+                                    const selectedOption = options.find(opt => opt.value === item.serviceId) || item.option;
 
-                                return (
-                                    <div key={index} className="flex gap-3 items-end group">
-                                        <div className="flex-1">
-                                            {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1">Dịch vụ</label>}
-                                            <Select
-                                                options={options}
-                                                value={selectedOption || null}
-                                                onChange={(val) => handleItemChange(index, 'serviceId', val ? val.value : '')}
-                                                onMenuScrollToBottom={handleMenuScrollToBottom}
-                                                onInputChange={handleSearchChange}
-                                                placeholder="-- Tìm dịch vụ --"
-                                                isClearable
-                                                styles={selectStyles}
-                                                isLoading={isFetching && page === 1}
-                                                noOptionsMessage={() => isFetching ? "Đang tải..." : "Không tìm thấy dịch vụ"}
-                                            />
-                                        </div>
-                                        <div className="w-40">
-                                            {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-right">Giá tiền</label>}
-                                            <div className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-bold text-blue-600 text-right h-[46px] flex items-center justify-end">
-                                                {selectedOption ? formatCurrency(selectedOption.price) : '-'}
-                                            </div>
-                                        </div>
-                                        <div className="w-24 relative">
-                                            {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-center">Số lượng</label>}
-                                            <div className="relative">
-                                                <input
-                                                    type="number"
-                                                    min="1"
-                                                    className="w-full pl-3 pr-8 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm text-center h-[46px]"
-                                                    value={item.defaultQuantity}
-                                                    onChange={(e) => handleItemChange(index, 'defaultQuantity', e.target.value)}
-                                                    required
-                                                />
-                                                {selectedOption?.service?.unit && (
-                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400 pointer-events-none uppercase">
-                                                        {selectedOption.service.unit}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="w-40">
-                                            {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-right">Thành tiền</label>}
-                                            <div className="px-4 py-3 bg-blue-50 border border-blue-100 rounded-2xl text-sm font-black text-blue-700 text-right h-[46px] flex items-center justify-end shadow-sm">
-                                                {selectedOption ? formatCurrency(selectedOption.price * item.defaultQuantity) : '-'}
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => removeItem(index)}
-                                            className={`p-3 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-all ${selectedItems.length === 1 ? 'invisible' : ''} mb-0.5`}
+                                    return (
+                                        <SortablePackageItem
+                                            key={item.id}
+                                            id={item.id}
+                                            disabled={isLoading || selectedItems.length < 2}
+                                            label={`Di chuyển ${selectedOption?.label || `dòng ${index + 1}`}`}
+                                            className="flex gap-3 items-end group"
                                         >
-                                            <Trash2 className="w-5 h-5" />
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                            {handle => <>
+                                                <div className="mb-1">{handle}</div>
+                                                <div className="flex-1">
+                                                    {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1">Dịch vụ</label>}
+                                                    <Select
+                                                        options={options}
+                                                        value={selectedOption || null}
+                                                        onChange={(option) => handleItemChange(item.id, { option, serviceId: option?.value || '' })}
+                                                        onMenuScrollToBottom={handleMenuScrollToBottom}
+                                                        onInputChange={handleSearchChange}
+                                                        placeholder="-- Tìm dịch vụ --"
+                                                        isClearable
+                                                        isDisabled={isLoading}
+                                                        styles={selectStyles}
+                                                        isLoading={isFetching && page === 1}
+                                                        noOptionsMessage={() => isFetching ? "Đang tải..." : "Không tìm thấy dịch vụ"}
+                                                    />
+                                                </div>
+                                                <div className="w-40">
+                                                    {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-right">Giá tiền</label>}
+                                                    <div className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-bold text-blue-600 text-right h-[46px] flex items-center justify-end">
+                                                        {selectedOption ? formatCurrency(selectedOption.price) : '-'}
+                                                    </div>
+                                                </div>
+                                                <div className="w-24 relative">
+                                                    {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-center">Số lượng</label>}
+                                                    <div className="relative">
+                                                        <input
+                                                            type="number"
+                                                            min="1"
+                                                            className="w-full pl-3 pr-8 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm text-center h-[46px]"
+                                                            value={item.defaultQuantity}
+                                                            onChange={(e) => handleItemChange(item.id, { defaultQuantity: e.target.value })}
+                                                            disabled={isLoading}
+                                                            required
+                                                        />
+                                                        {selectedOption?.service?.unit && (
+                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400 pointer-events-none uppercase">
+                                                                {selectedOption.service.unit}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="w-40">
+                                                    {index === 0 && <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 ml-1 text-right">Thành tiền</label>}
+                                                    <div className="px-4 py-3 bg-blue-50 border border-blue-100 rounded-2xl text-sm font-black text-blue-700 text-right h-[46px] flex items-center justify-end shadow-sm">
+                                                        {selectedOption ? formatCurrency(selectedOption.price * item.defaultQuantity) : '-'}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeItem(index)}
+                                                    disabled={isLoading}
+                                                    className={`p-3 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-all ${selectedItems.length === 1 ? 'invisible' : ''} mb-0.5`}
+                                                >
+                                                    <Trash2 className="w-5 h-5" />
+                                                </button>
+                                            </>}
+                                        </SortablePackageItem>
+                                    );
+                                })}
+                            </div>
+                        </SortablePackageItems>
 
                         {selectedItems.length > 0 && (
                             <div className="pt-4 mt-2 border-t border-gray-100 flex justify-end">

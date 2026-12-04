@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import {
+    servicePackagesApi,
     useGetServicePackageQuery,
     useUpdateServicePackageMutation,
     useDeleteServicePackageMutation
@@ -16,6 +18,7 @@ import { Input } from '../../components/ui/Input';
 import { toast } from 'react-toastify';
 import { formatCurrency } from '../../utils/format';
 import Select from 'react-select';
+import { createPackageItem, SortablePackageItem, SortablePackageItems } from './SortablePackageItems';
 
 const selectStyles = {
     control: (base) => ({
@@ -65,8 +68,9 @@ const selectStyles = {
 export const ServicePackageDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const dispatch = useDispatch();
 
-    const { data: packageData, isLoading: isLoadingPkg, error } = useGetServicePackageQuery(id);
+    const { currentData: packageData, isFetching: isFetchingPkg } = useGetServicePackageQuery(id);
     const { data: servicesData = [] } = useGetServicesQuery();
     const services = Array.isArray(servicesData) ? servicesData : (servicesData?.data || []);
 
@@ -81,10 +85,10 @@ export const ServicePackageDetailPage = () => {
     });
     const [expandedRows, setExpandedRows] = useState({});
 
-    const toggleExpandRow = (index) => {
+    const toggleExpandRow = (itemId) => {
         setExpandedRows(prev => ({
             ...prev,
-            [index]: !prev[index]
+            [itemId]: !prev[itemId]
         }));
     };
 
@@ -93,10 +97,15 @@ export const ServicePackageDetailPage = () => {
         [formData.items]);
 
     const getServiceOptions = (currentIndex) => {
-        const currentId = formData.items[currentIndex].serviceId;
+        const currentItem = formData.items[currentIndex];
+        const currentId = currentItem.serviceId;
         const otherSelectedIds = selectedIds.filter(id => String(id) !== String(currentId));
+        const availableServices = [...services];
+        if (currentItem.service && !services.some(service => String(service.id) === String(currentId))) {
+            availableServices.push(currentItem.service);
+        }
 
-        return services
+        return availableServices
             .filter(s => !otherSelectedIds.some(id => String(id) === String(s.id)))
             .map(s => ({
                 value: s.id,
@@ -109,27 +118,12 @@ export const ServicePackageDetailPage = () => {
     const calculatedTotalPrice = useMemo(() => {
         const itemsToUse = isEditing ? formData.items : packageData?.items || [];
         return itemsToUse.reduce((acc, item) => {
-            const s = services.find(s => String(s.id) === String(item.serviceId));
+            const s = services.find(s => String(s.id) === String(item.serviceId)) || item.service;
             return acc + (s?.costPrice || 0) * (item.defaultQuantity || 0);
         }, 0);
     }, [isEditing, formData.items, packageData?.items, services]);
 
-    // Sync formData when packageData is fetched
-    useMemo(() => {
-        if (packageData) {
-            setFormData({
-                name: packageData.name || '',
-                description: packageData.description || '',
-                items: (packageData.items || []).map(item => ({
-                    id: item.id,
-                    serviceId: item.serviceId,
-                    defaultQuantity: item.defaultQuantity || 1
-                }))
-            });
-        }
-    }, [packageData]);
-
-    if (isLoadingPkg) {
+    if (isFetchingPkg && !packageData) {
         return (
             <div className="flex flex-col items-center justify-center py-20 gap-4">
                 <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
@@ -138,7 +132,7 @@ export const ServicePackageDetailPage = () => {
         );
     }
 
-    if (error || !packageData) {
+    if (!packageData) {
         return (
             <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm max-w-lg mx-auto mt-10 p-10">
                 <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 text-red-500">
@@ -153,10 +147,22 @@ export const ServicePackageDetailPage = () => {
         );
     }
 
+    const handleStartEditing = () => {
+        setFormData({
+            name: packageData.name || '',
+            description: packageData.description || '',
+            items: (packageData.items || []).map(item => ({
+                ...item,
+                defaultQuantity: item.defaultQuantity || 1
+            }))
+        });
+        setIsEditing(true);
+    };
+
     const handleAddItem = () => {
         setFormData({
             ...formData,
-            items: [...formData.items, { serviceId: '', defaultQuantity: 1 }]
+            items: [...formData.items, createPackageItem()]
         });
     };
 
@@ -167,9 +173,9 @@ export const ServicePackageDetailPage = () => {
         });
     };
 
-    const handleItemChange = (index, field, value) => {
+    const handleItemChange = (index, changes) => {
         const updatedItems = [...formData.items];
-        updatedItems[index] = { ...updatedItems[index], [field]: value };
+        updatedItems[index] = { ...updatedItems[index], ...changes };
         setFormData({ ...formData, items: updatedItems });
     };
 
@@ -181,7 +187,7 @@ export const ServicePackageDetailPage = () => {
         }
 
         try {
-            await updatePackage({
+            const savedPackage = await updatePackage({
                 id,
                 name: formData.name,
                 description: formData.description,
@@ -191,6 +197,10 @@ export const ServicePackageDetailPage = () => {
                 }))
             }).unwrap();
 
+            dispatch(servicePackagesApi.util.updateQueryData('getServicePackage', id, () => savedPackage));
+            setExpandedRows(previous => Object.fromEntries(
+                (savedPackage.items || []).map((item, index) => [item.id, previous[validItems[index]?.id]])
+            ));
             toast.success('Cập nhật gói dịch vụ thành công');
             setIsEditing(false);
         } catch (err) {
@@ -209,6 +219,8 @@ export const ServicePackageDetailPage = () => {
             }
         }
     };
+
+    const displayedItems = isEditing ? formData.items : packageData.items || [];
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6 pb-20 mt-3 mx-auto">
@@ -235,7 +247,7 @@ export const ServicePackageDetailPage = () => {
                                 Xóa gói
                             </Button>
                             <Button
-                                onClick={() => setIsEditing(true)}
+                                onClick={handleStartEditing}
                                 className="bg-blue-600 text-white px-6 rounded-2xl shadow-lg shadow-gray-200"
                             >
                                 <Plus className="w-4 h-4 mr-2" />
@@ -246,18 +258,8 @@ export const ServicePackageDetailPage = () => {
                         <>
                             <Button
                                 variant="outline"
-                                onClick={() => {
-                                    setIsEditing(false);
-                                    // Reset form data to original
-                                    setFormData({
-                                        name: packageData.name || '',
-                                        description: packageData.description || '',
-                                        items: (packageData.items || []).map(item => ({
-                                            serviceId: item.serviceId,
-                                            defaultQuantity: item.defaultQuantity || 1
-                                        }))
-                                    });
-                                }}
+                                onClick={() => setIsEditing(false)}
+                                disabled={isUpdating}
                                 className="rounded-2xl"
                             >
                                 Hủy bỏ
@@ -293,6 +295,7 @@ export const ServicePackageDetailPage = () => {
                                     <Input
                                         label="Tên gói dịch vụ"
                                         value={formData.name}
+                                        disabled={isUpdating}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                         placeholder="Nhập tên gói..."
                                     />
@@ -301,6 +304,7 @@ export const ServicePackageDetailPage = () => {
                                         <textarea
                                             className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none text-sm min-h-[120px]"
                                             value={formData.description}
+                                            disabled={isUpdating}
                                             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                             placeholder="Nhập mô tả..."
                                         />
@@ -337,6 +341,7 @@ export const ServicePackageDetailPage = () => {
                             {isEditing && (
                                 <button
                                     onClick={handleAddItem}
+                                    disabled={isUpdating}
                                     className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold uppercase shadow-lg shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95"
                                 >
                                     <Plus className="h-4 w-4" />
@@ -346,147 +351,166 @@ export const ServicePackageDetailPage = () => {
                         </div>
 
                         <div className="flex-1">
-                            <table className="w-full text-left">
-                                <thead className="bg-gray-50/30 border-b border-gray-100">
-                                    <tr>
-                                        <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Dịch vụ</th>
-                                        <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Đơn giá</th>
-                                        <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Số lượng</th>
-                                        <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Thành tiền</th>
-                                        {isEditing && <th className="px-8 py-4"></th>}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-50">
-                                    {(isEditing ? formData.items : packageData.items || []).map((item, index) => {
-                                        const serviceInfo = services.find(s => String(s.id) === String(item.serviceId));
-                                        const serviceDescription = (serviceInfo ? serviceInfo.description : item.service?.description)?.trim();
+                            <SortablePackageItems
+                                items={displayedItems}
+                                onReorder={items => setFormData(previous => ({ ...previous, items }))}
+                            >
+                                <table className="w-full text-left">
+                                    <thead className="bg-gray-50/30 border-b border-gray-100">
+                                        <tr>
+                                            <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Dịch vụ</th>
+                                            <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Đơn giá</th>
+                                            <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Số lượng</th>
+                                            <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Thành tiền</th>
+                                            {isEditing && <th className="px-8 py-4"></th>}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-50">
+                                        {displayedItems.map((item, index) => {
+                                            const serviceInfo = services.find(s => String(s.id) === String(item.serviceId)) || item.service;
+                                            const serviceDescription = serviceInfo?.description?.trim();
+                                            const options = isEditing ? getServiceOptions(index) : [];
 
-                                        return (
-                                            <tr key={index} className="hover:bg-gray-50/50 transition-colors group">
-                                                <td className="px-8 py-5">
-                                                    {(() => {
-                                                        const jobs = serviceInfo?.serviceJobs || item.service?.serviceJobs || [];
-                                                        const hasJobs = jobs.length > 0;
-                                                        const isExpanded = !!expandedRows[index];
+                                            return (
+                                                <SortablePackageItem
+                                                    as="tr"
+                                                    key={item.id}
+                                                    id={item.id}
+                                                    disabled={!isEditing || isUpdating || displayedItems.length < 2}
+                                                    label={`Di chuyển ${serviceInfo?.name || `dòng ${index + 1}`}`}
+                                                    className="hover:bg-gray-50/50 transition-colors group"
+                                                >
+                                                    {handle => <>
+                                                        <td className="px-8 py-5">
+                                                            {(() => {
+                                                                const jobs = serviceInfo?.serviceJobs || item.service?.serviceJobs || [];
+                                                                const hasJobs = jobs.length > 0;
+                                                                const isExpanded = !!expandedRows[item.id];
 
-                                                        return (
-                                                            <div className="flex items-start gap-2">
-                                                                {hasJobs ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => toggleExpandRow(index)}
-                                                                        className={`p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg transition-colors ${isEditing ? 'mt-2.5' : 'mt-0.5'}`}
-                                                                    >
-                                                                        {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                                                                    </button>
-                                                                ) : (
-                                                                    <div className="w-6 flex-shrink-0" />
-                                                                )}
-                                                                <div className="min-w-0 flex-1 flex flex-col">
-                                                                    {isEditing ? (
-                                                                        <Select
-                                                                            options={getServiceOptions(index)}
-                                                                            value={getServiceOptions(index).find(opt => String(opt.value) === String(item.serviceId)) || null}
-                                                                            onChange={(val) => handleItemChange(index, 'serviceId', val ? val.value : '')}
-                                                                            placeholder="-- Chọn dịch vụ --"
-                                                                            isClearable
-                                                                            isSearchable
-                                                                            styles={selectStyles}
-                                                                            menuPortalTarget={document.body}
-                                                                            menuPosition="fixed"
-                                                                            noOptionsMessage={() => "Không tìm thấy dịch vụ"}
-                                                                        />
-                                                                    ) : (
-                                                                        <p className="font-bold text-gray-700 uppercase text-xs tracking-tight mt-1">
-                                                                            {item.service?.name || serviceInfo?.name || 'Dịch vụ không xác định'}
-                                                                        </p>
-                                                                    )}
-                                                                    {serviceDescription && (
-                                                                        <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-relaxed text-gray-500">
-                                                                            {serviceDescription}
-                                                                        </p>
-                                                                    )}
-                                                                    {isExpanded && hasJobs && (
-                                                                        <ul className="mt-2 space-y-1.5 pl-4 border-l-2 border-gray-100">
-                                                                            {jobs.map((sj, jIdx) => (
-                                                                                <li key={jIdx} className="text-gray-500 text-[11px] list-disc ml-3">
-                                                                                    <strong className="font-bold">{sj.job?.name || 'Hạng mục không xác định'}</strong>
-                                                                                    {sj.quantity > 1 && ` (x${sj.quantity})`}
-                                                                                </li>
-                                                                            ))}
-                                                                        </ul>
-                                                                    )}
-                                                                </div>
+                                                                return (
+                                                                    <div className="flex items-start gap-2">
+                                                                        {isEditing && <div className="mt-1">{handle}</div>}
+                                                                        {hasJobs ? (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => toggleExpandRow(item.id)}
+                                                                                className={`p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-700 rounded-lg transition-colors ${isEditing ? 'mt-2.5' : 'mt-0.5'}`}
+                                                                            >
+                                                                                {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                                                                            </button>
+                                                                        ) : (
+                                                                            <div className="w-6 flex-shrink-0" />
+                                                                        )}
+                                                                        <div className="min-w-0 flex-1 flex flex-col">
+                                                                            {isEditing ? (
+                                                                                <Select
+                                                                                    options={options}
+                                                                                    value={options.find(opt => String(opt.value) === String(item.serviceId)) || null}
+                                                                                    onChange={(option) => handleItemChange(index, { serviceId: option?.value || '', service: option?.service })}
+                                                                                    placeholder="-- Chọn dịch vụ --"
+                                                                                    isClearable
+                                                                                    isDisabled={isUpdating}
+                                                                                    isSearchable
+                                                                                    styles={selectStyles}
+                                                                                    menuPortalTarget={document.body}
+                                                                                    menuPosition="fixed"
+                                                                                    noOptionsMessage={() => "Không tìm thấy dịch vụ"}
+                                                                                />
+                                                                            ) : (
+                                                                                <p className="font-bold text-gray-700 uppercase text-xs tracking-tight mt-1">
+                                                                                    {item.service?.name || serviceInfo?.name || 'Dịch vụ không xác định'}
+                                                                                </p>
+                                                                            )}
+                                                                            {serviceDescription && (
+                                                                                <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-relaxed text-gray-500">
+                                                                                    {serviceDescription}
+                                                                                </p>
+                                                                            )}
+                                                                            {isExpanded && hasJobs && (
+                                                                                <ul className="mt-2 space-y-1.5 pl-4 border-l-2 border-gray-100">
+                                                                                    {jobs.map((sj, jIdx) => (
+                                                                                        <li key={jIdx} className="text-gray-500 text-[11px] list-disc ml-3">
+                                                                                            <strong className="font-bold">{sj.job?.name || 'Hạng mục không xác định'}</strong>
+                                                                                            {sj.quantity > 1 && ` (x${sj.quantity})`}
+                                                                                        </li>
+                                                                                    ))}
+                                                                                </ul>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })()}
+                                                        </td>
+                                                        <td className="px-8 py-5">
+                                                            <div className="text-center font-medium text-gray-600 text-sm">
+                                                                {formatCurrency(serviceInfo?.costPrice || 0)}
                                                             </div>
-                                                        );
-                                                    })()}
-                                                </td>
-                                                <td className="px-8 py-5">
-                                                    <div className="text-center font-medium text-gray-600 text-sm">
-                                                        {formatCurrency(serviceInfo?.costPrice || 0)}
-                                                    </div>
-                                                </td>
-                                                <td className="px-3 py-2">
-                                                    <div className="flex justify-center">
-                                                        {isEditing ? (
-                                                            <div className="relative">
-                                                                <input
-                                                                    type="number"
-                                                                    min="1"
-                                                                    className="w-24 px-4 py-3 pr-10 text-sm text-center"
-                                                                    value={item.defaultQuantity}
-                                                                    onChange={(e) => handleItemChange(index, 'defaultQuantity', e.target.value)}
-                                                                />
-                                                                {serviceInfo?.unit && (
-                                                                    <span className=" text-[8px] font-bold text-gray-400 ">
-                                                                        {serviceInfo.unit}
+                                                        </td>
+                                                        <td className="px-3 py-2">
+                                                            <div className="flex justify-center">
+                                                                {isEditing ? (
+                                                                    <div className="relative">
+                                                                        <input
+                                                                            type="number"
+                                                                            min="1"
+                                                                            className="w-24 px-4 py-3 pr-10 text-sm text-center"
+                                                                            value={item.defaultQuantity}
+                                                                            onChange={(e) => handleItemChange(index, { defaultQuantity: e.target.value })}
+                                                                            disabled={isUpdating}
+                                                                        />
+                                                                        {serviceInfo?.unit && (
+                                                                            <span className=" text-[8px] font-bold text-gray-400 ">
+                                                                                {serviceInfo.unit}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <span className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm">
+                                                                        {item.defaultQuantity} {item.service?.unit || serviceInfo?.unit}
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                        ) : (
-                                                            <span className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm">
-                                                                {item.defaultQuantity} {item.service?.unit || serviceInfo?.unit}
-                                                            </span>
+                                                        </td>
+                                                        <td className="px-8 py-5 text-right font-bold text-blue-600 text-sm">
+                                                            {formatCurrency((serviceInfo?.costPrice || 0) * item.defaultQuantity)}
+                                                        </td>
+                                                        {isEditing && (
+                                                            <td className="px-8 py-5 text-right">
+                                                                <button
+                                                                    onClick={() => handleRemoveItem(index)}
+                                                                    disabled={isUpdating}
+                                                                    className="p-3 text-red-200 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all"
+                                                                >
+                                                                    <Trash2 className="w-5 h-5" />
+                                                                </button>
+                                                            </td>
                                                         )}
-                                                    </div>
-                                                </td>
-                                                <td className="px-8 py-5 text-right font-bold text-blue-600 text-sm">
-                                                    {formatCurrency((serviceInfo?.costPrice || 0) * item.defaultQuantity)}
-                                                </td>
-                                                {isEditing && (
-                                                    <td className="px-8 py-5 text-right">
-                                                        <button
-                                                            onClick={() => handleRemoveItem(index)}
-                                                            className="p-3 text-red-200 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all"
-                                                        >
-                                                            <Trash2 className="w-5 h-5" />
-                                                        </button>
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        );
-                                    })}
+                                                    </>}
+                                                </SortablePackageItem>
+                                            );
+                                        })}
 
-                                    {(isEditing ? formData.items : packageData.items || []).length === 0 ? (
-                                        <tr>
-                                            <td colSpan={isEditing ? 5 : 4} className="px-8 py-12 text-center text-gray-400 italic font-medium">
-                                                Chưa có hạng mục nào cho gói này.
-                                                {isEditing && ' Hãy bấm "Thêm dịch vụ" ở trên.'}
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        <tr className="bg-gray-50/50 border-t border-gray-100 font-bold">
-                                            <td colSpan={isEditing ? 3 : 3} className="px-8 py-4 text-gray-900 text-left uppercase tracking-widest text-md">
-                                                Tổng cộng
-                                            </td>
-                                            <td className=" pr-7 py-2 text-right text-md font-black text-blue-700">
-                                                {formatCurrency(calculatedTotalPrice)}
-                                            </td>
-                                            {isEditing && <td></td>}
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                        {displayedItems.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={isEditing ? 5 : 4} className="px-8 py-12 text-center text-gray-400 italic font-medium">
+                                                    Chưa có hạng mục nào cho gói này.
+                                                    {isEditing && ' Hãy bấm "Thêm dịch vụ" ở trên.'}
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            <tr className="bg-gray-50/50 border-t border-gray-100 font-bold">
+                                                <td colSpan={isEditing ? 3 : 3} className="px-8 py-4 text-gray-900 text-left uppercase tracking-widest text-md">
+                                                    Tổng cộng
+                                                </td>
+                                                <td className=" pr-7 py-2 text-right text-md font-black text-blue-700">
+                                                    {formatCurrency(calculatedTotalPrice)}
+                                                </td>
+                                                {isEditing && <td></td>}
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </SortablePackageItems>
                         </div>
                     </div>
                 </div>

@@ -30,7 +30,7 @@ export const servicePackagesApi = api.injectEndpoints({
                 method: 'PUT',
                 body: data,
             }),
-            invalidatesTags: (result, error, { id }) => [
+            invalidatesTags: (result, error, { id }) => error ? [] : [
                 { type: 'ServicePackages', id },
                 { type: 'ServicePackages', id: 'LIST' },
             ],
