@@ -24,12 +24,15 @@ export const quotationsApi = api.injectEndpoints({
       keepUnusedDataFor: 0,
     }),
     downloadQuotation: builder.mutation({
-      query: ({ id, deliverables }) => ({
+      query: ({ id, deliverables, format }) => ({
         url: `/quotations/${id}/export`,
         method: 'POST',
-        body: { deliverables },
+        body: { deliverables, format },
         responseHandler: async (response) => {
           if (!response.ok) return response.json();
+          if (format === 'pdf' && !response.headers.get('content-type')?.startsWith('application/pdf')) {
+            throw new Error('Máy chủ chưa hỗ trợ tải báo giá PDF.');
+          }
           return URL.createObjectURL(await response.blob());
         },
       }),

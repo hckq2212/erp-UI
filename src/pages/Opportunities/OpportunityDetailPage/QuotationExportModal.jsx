@@ -17,7 +17,7 @@ function QuotationSheet({ preview, deliverables }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-gray-200 bg-gray-100 p-3 sm:p-5">
       <table
-        aria-label="Bản xem trước báo giá Excel"
+        aria-label="Bản xem trước báo giá"
         className="table-fixed border-collapse bg-white text-xs text-[#003b4a]"
         style={{ width: widths.reduce((a, b) => a + b, 0), fontFamily: 'Montserrat, Arial, sans-serif' }}
       >
@@ -61,6 +61,8 @@ export function QuotationExportModal({ quotationId, onClose }) {
   const dialogRef = useRef(null);
   const downloadPending = useRef(false);
   const [deliverables, setDeliverables] = useState('');
+  const [format, setFormat] = useState('xlsx');
+  const formatLabel = format === 'pdf' ? 'PDF' : 'Excel';
   const [downloadError, setDownloadError] = useState('');
   const { currentData: preview, error, refetch } = useGetQuotationExportPreviewQuery(quotationId, {
     refetchOnMountOrArgChange: true,
@@ -80,10 +82,10 @@ export function QuotationExportModal({ quotationId, onClose }) {
 
     let url;
     try {
-      url = await download({ id: quotationId, deliverables }).unwrap();
+      url = await download({ id: quotationId, deliverables, format }).unwrap();
       const link = document.createElement('a');
       link.href = url;
-      link.download = preview.fileName;
+      link.download = preview.fileName.replace(/\.xlsx$/, `.${format}`);
       document.body.appendChild(link);
       try {
         link.click();
@@ -91,7 +93,7 @@ export function QuotationExportModal({ quotationId, onClose }) {
         link.remove();
       }
     } catch (requestError) {
-      setDownloadError(requestError?.data?.message || 'Không thể tải file báo giá. Vui lòng thử lại.');
+      setDownloadError(requestError?.data?.message || `Không thể tải báo giá dạng ${formatLabel}. Vui lòng thử lại.`);
     } finally {
       downloadPending.current = false;
       if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -143,6 +145,18 @@ export function QuotationExportModal({ quotationId, onClose }) {
         <footer className="flex flex-wrap items-center justify-end gap-3">
           {downloadError && <p role="alert" className="mr-auto text-sm text-red-700">{downloadError}</p>}
           <button type="button" onClick={onClose} disabled={isDownloading} className="rounded-lg px-4 py-2 font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50">Đóng</button>
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+            Định dạng
+            <select
+              value={format}
+              onChange={(event) => { setFormat(event.target.value); setDownloadError(''); }}
+              disabled={isDownloading}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:opacity-50"
+            >
+              <option value="xlsx">Excel (.xlsx)</option>
+              <option value="pdf">PDF (.pdf)</option>
+            </select>
+          </label>
           <button
             type="button"
             onClick={handleDownload}
@@ -150,7 +164,7 @@ export function QuotationExportModal({ quotationId, onClose }) {
             className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            {isDownloading ? 'Đang xuất Excel…' : 'Tải Excel'}
+            {isDownloading ? `Đang xuất ${formatLabel}…` : `Tải ${formatLabel}`}
           </button>
         </footer>
       </div>
