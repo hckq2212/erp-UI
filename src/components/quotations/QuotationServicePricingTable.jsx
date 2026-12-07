@@ -24,9 +24,26 @@ export const roundToTenThousands = (value) => Math.ceil(Number(value || 0) / 100
 export const getEffectiveCostPrice = (item = {}) => new Decimal(item.costPrice || 0).plus(item.budget || 0).toNumber();
 
 export const calculateProfitMargin = (sellingPrice, costPrice, budget = 0) => {
-  if (!Number(sellingPrice)) return 0;
+  if (!Number(sellingPrice)) return null;
   return new Decimal(sellingPrice).minus(costPrice || 0).minus(budget || 0).div(sellingPrice).mul(100).toNumber();
 };
+
+function ProfitMargin({ sellingPrice, costPrice, budget = 0, className = '' }) {
+  const margin = calculateProfitMargin(sellingPrice, costPrice, budget);
+  if (margin !== null) {
+    return <span className={`${className} ${margin < 0 ? 'text-red-600' : 'text-blue-600'}`}>{margin.toFixed(0)}%</span>;
+  }
+
+  const loss = getEffectiveCostPrice({ costPrice, budget });
+  return (
+    <span
+      className={`${className} ${loss > 0 ? 'text-red-600' : 'text-gray-500'}`}
+      title="Không tính được tỷ suất lợi nhuận khi doanh thu bằng 0"
+    >
+      {loss > 0 ? `Lỗ ${formatNumber(loss)} đ` : '—'}
+    </span>
+  );
+}
 
 export const getServicePricingTotals = (items = []) => items.reduce((totals, item) => {
   const revenue = new Decimal(item.selectedPrice || 0).mul(item.quantity || 0);
@@ -85,9 +102,6 @@ export const QuotationServicePricingTable = ({
   };
 
   const totals = useMemo(() => getServicePricingTotals(items), [items]);
-  const overallProfitMargin = totals.revenue > 0
-    ? ((totals.revenue - totals.cost) / totals.revenue) * 100
-    : 0;
 
   const displayGroups = useMemo(() => {
     const packages = {};
@@ -133,7 +147,6 @@ export const QuotationServicePricingTable = ({
         const revenue = pkg.selectedPrice * pkg.quantity;
         return {
           ...pkg,
-          profitMargin: calculateProfitMargin(pkg.selectedPrice, pkg.costPrice),
           vat: revenue * 0.08,
           totalWithVat: revenue * 1.08,
         };
@@ -342,7 +355,7 @@ export const QuotationServicePricingTable = ({
                   {!customOnly && <><td className="px-4 py-2 text-right text-sm text-blue-700">{formatNumber(pkg.minPrice)}</td></>}
                   {!customOnly && <><td className="px-4 py-2 text-right text-sm text-blue-700">{formatNumber(pkg.recommendedPrice)}</td></>}
                   {priceType === 'custom' && <td className="px-3 py-1.5 text-right">{canEditPrices ? <input type="text" aria-label={`Giá tùy chỉnh gói ${pkg.name}`} value={formatNumber(pkg.customPrice)} onChange={(event) => handlePackageCustomPriceChange(pkg.key, event.target.value)} className="w-36 rounded-lg border-2 border-blue-300 bg-white px-2 py-1 text-right text-sm font-bold text-blue-900 outline-none focus:border-blue-600" /> : <span className="font-bold text-blue-900">{formatNumber(pkg.customPrice)}</span>}</td>}
-                  <td className={`px-4 py-2 text-right text-sm font-black ${pkg.profitMargin < 0 ? 'text-red-600' : 'text-blue-600'}`}>{pkg.profitMargin.toFixed(0)}%</td>
+                  <td className="px-4 py-2 text-right text-sm font-black"><ProfitMargin sellingPrice={pkg.selectedPrice} costPrice={pkg.costPrice} /></td>
                   <td className="px-4 py-2 text-right text-sm font-bold text-blue-900">{formatNumber(pkg.vat)}</td>
                   <td className="px-4 py-2 text-right text-sm font-bold text-blue-900">{formatNumber(pkg.totalWithVat)}</td>
                   {showActions && <td className="px-4 py-2 text-center"><button type="button" onClick={() => setItems((previous) => previous.filter((item) => String(item.packageKey || item.servicePackageId || item.packageName) !== String(pkg.key)))} className="rounded p-1.5 text-red-400 hover:bg-white"><Trash2 className="h-4 w-4" /></button></td>}
@@ -418,7 +431,7 @@ export const QuotationServicePricingTable = ({
                       </td>
                       {!customOnly && <><td className="px-4 py-2 text-right text-sm text-gray-600">{formatNumber(item.minPrice * norm)}</td><td className="px-4 py-2 text-right text-sm text-gray-600">{formatNumber(item.recommendedPrice * norm)}</td></>}
                       {priceType === 'custom' && <td className="px-4 py-1.5">{canEditPrices ? <input type="text" aria-label={`Giá tùy chỉnh ${item.serviceName}`} value={formatNumber(item.customPrice * norm)} onChange={(event) => handleCustomPriceChange(item.originalIndex, event.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm" /> : <div className="text-right text-sm">{formatNumber(item.customPrice * norm)}</div>}</td>}
-                      <td className={`px-4 py-2 text-right text-sm ${item.profitMargin < 0 ? 'text-red-600' : 'text-blue-600'}`}>{Number(item.profitMargin || 0).toFixed(0)}%</td><td className="px-4 py-2 text-right text-sm">{formatNumber(item.selectedPrice * norm * 0.08)}</td><td className="px-4 py-2 text-right text-sm font-semibold">{formatNumber(item.selectedPrice * norm * 1.08)}</td>{showActions && <td />}
+                      <td className="px-4 py-2 text-right text-sm"><ProfitMargin sellingPrice={item.selectedPrice} costPrice={item.costPrice} budget={item.budget} /></td><td className="px-4 py-2 text-right text-sm">{formatNumber(item.selectedPrice * norm * 0.08)}</td><td className="px-4 py-2 text-right text-sm font-semibold">{formatNumber(item.selectedPrice * norm * 1.08)}</td>{showActions && <td />}
                     </tr>
                     {serviceOpen && renderJobRows(item, serviceKey, true)}
                   </Fragment>;
@@ -475,7 +488,7 @@ export const QuotationServicePricingTable = ({
                     </td>
                     {!customOnly && <><td className="px-4 py-3 text-right text-sm">{formatNumber(item.minPrice)}</td><td className="px-4 py-3 text-right text-sm">{formatNumber(item.recommendedPrice)}</td></>}
                     {priceType === 'custom' && <td className="px-4 py-3">{canEditPrices ? <input type="text" aria-label={`Giá tùy chỉnh ${item.serviceName}`} value={formatNumber(item.customPrice)} onChange={(event) => handleCustomPriceChange(item.originalIndex, event.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm" /> : <div className="text-right text-sm">{formatNumber(item.customPrice)}</div>}</td>}
-                    <td className={`px-4 py-3 text-right text-sm ${item.profitMargin < 0 ? 'text-red-600' : 'text-blue-600'}`}>{Number(item.profitMargin || 0).toFixed(0)}%</td><td className="px-4 py-3 text-right text-sm">{formatNumber(item.selectedPrice * item.quantity * 0.08)}</td><td className="px-4 py-3 text-right text-sm font-bold">{formatNumber(item.selectedPrice * item.quantity * 1.08)}</td>
+                    <td className="px-4 py-3 text-right text-sm"><ProfitMargin sellingPrice={item.selectedPrice} costPrice={item.costPrice} budget={item.budget} /></td><td className="px-4 py-3 text-right text-sm">{formatNumber(item.selectedPrice * item.quantity * 0.08)}</td><td className="px-4 py-3 text-right text-sm font-bold">{formatNumber(item.selectedPrice * item.quantity * 1.08)}</td>
                     {showActions && <td className="px-4 py-3 text-center"><button type="button" disabled={items.length <= minimumItems} onClick={() => setItems((previous) => previous.filter((_, index) => index !== item.originalIndex))} className="rounded p-1.5 text-red-600 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button></td>}
                   </tr>
                   {serviceOpen && renderJobRows(item, serviceKey)}
@@ -490,7 +503,7 @@ export const QuotationServicePricingTable = ({
       {canEditStructure && children}
       {canEditPrices && !customOnly && <div className="mb-6 flex flex-wrap gap-4">{[['recommended', 'Chọn giá bán đề xuất'], ['minimum', 'Chọn giá bán tối thiểu'], ['custom', 'Chọn giá bán tùy chỉnh']].map(([value, label]) => <label key={value} className="flex cursor-pointer items-center gap-2"><input type="radio" name="service-pricing-type" value={value} checked={priceType === value} onChange={(event) => handlePriceTypeChange(event.target.value)} className="h-4 w-4 text-blue-600" /><span className="text-sm font-medium text-gray-700">{label}</span></label>)}</div>}
       <div className="mb-6 rounded-lg bg-blue-50 p-4"><div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div><p className="mb-1 text-sm text-blue-700">Tổng doanh thu:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.revenue))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng VAT (8%):</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.vat))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng cộng (có VAT):</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.totalWithVat))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng vốn:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.cost))}</p></div><div><p className={`mb-1 text-sm ${totals.revenue - totals.cost < 0 ? 'text-red-700' : 'text-blue-700'}`}>Tổng lợi nhuận:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.revenue - totals.cost))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tỉ suất lợi nhuận:</p><p className="text-xl font-bold text-blue-900">{Math.round(overallProfitMargin)}%</p></div>
+        <div><p className="mb-1 text-sm text-blue-700">Tổng doanh thu:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.revenue))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng VAT (8%):</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.vat))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng cộng (có VAT):</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.totalWithVat))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tổng vốn:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.cost))}</p></div><div><p className={`mb-1 text-sm ${totals.revenue - totals.cost < 0 ? 'text-red-700' : 'text-blue-700'}`}>Tổng lợi nhuận:</p><p className="text-xl font-bold text-blue-900">{formatNumber(Math.round(totals.revenue - totals.cost))}</p></div><div><p className="mb-1 text-sm text-blue-700">Tỉ suất lợi nhuận:</p><p><ProfitMargin sellingPrice={totals.revenue} costPrice={totals.cost} className="text-xl font-bold" /></p></div>
       </div></div>
     </>
   );
