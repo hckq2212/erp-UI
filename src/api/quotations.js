@@ -29,12 +29,19 @@ export const quotationsApi = api.injectEndpoints({
         method: 'POST',
         body: { deliverables, format },
         responseHandler: async (response) => {
-          if (!response.ok) return response.json();
-          if (format === 'pdf' && !response.headers.get('content-type')?.startsWith('application/pdf')) {
-            throw new Error('Máy chủ chưa hỗ trợ tải báo giá PDF.');
+          if (!response.ok) {
+            return response.json().catch(() => ({ message: 'Máy chủ không thể xuất báo giá.' }));
           }
-          return URL.createObjectURL(await response.blob());
+          const file = await response.blob();
+          const signature = await file.slice(0, 5).text();
+          if (format === 'pdf' ? signature !== '%PDF-' : !signature.startsWith('PK\u0003\u0004')) {
+            return { message: `Máy chủ chưa trả về báo giá dạng ${format === 'pdf' ? 'PDF' : 'Excel'}.` };
+          }
+          const disposition = response.headers.get('content-disposition');
+          const fileName = disposition?.match(/\bfilename="?([^";]+)/i)?.[1]?.trim();
+          return { url: URL.createObjectURL(file), fileName };
         },
+        validateStatus: (response, result) => response.ok && Boolean(result?.url),
       }),
     }),
     getQuotationsByOpportunity: builder.query({

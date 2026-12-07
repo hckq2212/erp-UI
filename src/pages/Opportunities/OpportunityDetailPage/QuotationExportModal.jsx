@@ -32,7 +32,7 @@ function QuotationSheet({ preview, deliverables }) {
                   key={cell.address}
                   rowSpan={cell.rowSpan}
                   colSpan={cell.colSpan}
-                  className="border border-gray-200 px-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  className="px-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]"
                   style={{
                     ...fontStyle(cell.font),
                     backgroundColor: cell.background,
@@ -42,7 +42,7 @@ function QuotationSheet({ preview, deliverables }) {
                   }}
                 >
                   {cell.image && (
-                    <img src={cell.image.src} alt="" width={cell.image.width} height={cell.image.height} />
+                    <img src={cell.image.src} alt="" width={cell.image.width} height={cell.image.height} className="mx-auto block h-auto max-w-full" />
                   )}
                   {cell.address === 'D10' ? deliverables : (
                     cell.richText?.map((run, runIndex) => <span key={runIndex} style={fontStyle(run.font)}>{run.text}</span>) ?? cell.text
@@ -76,16 +76,17 @@ export function QuotationExportModal({ quotationId, onClose }) {
   }, []);
 
   const handleDownload = async () => {
-    if (!preview || downloadPending.current) return;
+    if (downloadPending.current) return;
     downloadPending.current = true;
     setDownloadError('');
 
     let url;
     try {
-      url = await download({ id: quotationId, deliverables, format }).unwrap();
+      const file = await download({ id: quotationId, deliverables, format }).unwrap();
+      url = file.url;
       const link = document.createElement('a');
       link.href = url;
-      link.download = preview.fileName.replace(/\.xlsx$/, `.${format}`);
+      link.download = file.fileName || preview?.fileName.replace(/\.xlsx$/, `.${format}`) || `bao-gia-${quotationId}.${format}`;
       document.body.appendChild(link);
       try {
         link.click();
@@ -160,7 +161,7 @@ export function QuotationExportModal({ quotationId, onClose }) {
           <button
             type="button"
             onClick={handleDownload}
-            disabled={!preview || Boolean(error) || isDownloading}
+            disabled={isDownloading}
             className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
