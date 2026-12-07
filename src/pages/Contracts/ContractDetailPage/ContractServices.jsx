@@ -1,6 +1,7 @@
 import { Layers, Briefcase } from 'lucide-react';
 
-export const ContractServices = ({ contractServices = [] }) => {
+export const ContractServices = ({ contract }) => {
+  const contractServices = contract.services || [];
   // Group and aggregate services to avoid listing duplicate lines (since quantity is stored as multiple rows)
   const aggregated = contractServices.reduce((acc, item) => {
     const key = JSON.stringify([
@@ -44,6 +45,10 @@ export const ContractServices = ({ contractServices = [] }) => {
   const totalPackages = packageServices.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0);
   const totalBudget = aggregatedList.reduce((sum, item) => sum + (item.budget * item.quantity), 0);
   const grandTotal = totalStandalone + totalPackages;
+  const storedTotalWithVat = Number(contract.totalWithVat);
+  const totalWithVat = storedTotalWithVat > 0
+    ? storedTotalWithVat
+    : Number(contract.sellingPrice ?? grandTotal) * (1 + Number(contract.vatRate ?? 8) / 100);
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden animate-in fade-in duration-300">
@@ -162,6 +167,10 @@ export const ContractServices = ({ contractServices = [] }) => {
           <div className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Tổng giá trị dịch vụ</div>
           <div className="text-xl font-extrabold text-blue-600">{grandTotal.toLocaleString('vi-VN')} đ</div>
           <div className="mt-1 text-xs font-semibold text-gray-500">Tổng ngân sách: {totalBudget.toLocaleString('vi-VN')} đ</div>
+          <div className="mt-3 border-t border-gray-200 pt-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">Tổng cộng có VAT</div>
+            <div className="text-xl font-extrabold text-blue-600">{totalWithVat.toLocaleString('vi-VN')} đ</div>
+          </div>
         </div>
       </div>
     </div>

@@ -338,7 +338,7 @@ export const ContractDetailPage = () => {
       )}
 
       {activeTab === 'SERVICES' && (
-        <ContractServices contractServices={contract.services || []} />
+        <ContractServices contract={contract} />
       )}
 
       {activeTab === 'ADDENDUM' && (
