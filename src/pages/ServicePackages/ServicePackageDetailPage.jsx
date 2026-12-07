@@ -477,7 +477,7 @@ export const ServicePackageDetailPage = () => {
                                     ) : (
                                         <tr className="bg-gray-50/50 border-t border-gray-100 font-bold">
                                             <td colSpan={isEditing ? 3 : 3} className="px-8 py-4 text-gray-900 text-left uppercase tracking-widest text-md">
-                                                Tổng cộng
+                                                Tổng cộng ( chưa có VAT )
                                             </td>
                                             <td className=" pr-7 py-2 text-right text-md font-black text-blue-700">
                                                 {formatCurrency(calculatedTotalPrice)}
