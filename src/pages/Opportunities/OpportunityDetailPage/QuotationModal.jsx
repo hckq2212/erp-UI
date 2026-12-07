@@ -122,14 +122,13 @@ export const QuotationModal = ({ opportunity, isOpen, onClose, onSubmit, editQuo
     }));
     const packaged = (opportunity?.packages || []).flatMap((pkg) => (pkg.services || []).map((service) => {
       const norm = Number(service.quantity || 1) / Number(pkg.quantity || 1);
-      const rawCost = Number(service.costAtSale || 0);
       const rawSelling = Number(service.sellingPrice || 0);
       return createPricingItem(service.service || service, {
         serviceId: service.serviceId, serviceName: service.service?.name || service.name,
         opportunityServiceId: service.id,
         quantity: service.quantity, packageQuantity: pkg.quantity, norm, packageName: pkg.name, packageKey: pkg.id,
         servicePackageId: pkg.servicePackageId, unit: service.service?.unit || service.unit,
-        costPrice: norm > 1 && rawCost > 100000 ? Math.round(rawCost / norm) : rawCost,
+        costPrice: Number(service.costAtSale || 0),
         budget: service.budget,
         sellingPrice: norm > 1 && rawSelling > 100000 ? Math.round(rawSelling / norm) : rawSelling,
         jobs: service.jobs || service.service?.serviceJobs || [],
