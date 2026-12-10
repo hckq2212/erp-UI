@@ -75,7 +75,7 @@ export const ServicePackageListPage = () => {
                     {paginatedPackages.map((pkg) => (
                         <div
                             key={pkg.id}
-                            className="group bg-white rounded-3xl border border-gray-100 p-6 shadow-sm hover:shadow-xl hover:shadow-blue-500/5 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden"
+                            className="group relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/5"
                         >
                             <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
                                 <Package className="w-24 h-24 text-blue-600 rotate-12" />
@@ -92,8 +92,8 @@ export const ServicePackageListPage = () => {
                                 </div>
                             </div>
 
-                            <div className="space-y-2 mb-6 overflow-hidden">
-                                <h3 className="text-lg font-bold text-gray-900 [overflow-wrap:anywhere] group-hover:text-blue-600 transition-colors uppercase">
+                            <div className="mb-6 space-y-2">
+                                <h3 className="whitespace-normal [overflow-wrap:anywhere] text-lg font-bold uppercase text-gray-900 transition-colors group-hover:text-blue-600">
                                     {pkg.name}
                                 </h3>
                                 <p className="text-sm text-gray-500 line-clamp-2 min-h-[2.5rem] leading-relaxed ">
@@ -106,7 +106,7 @@ export const ServicePackageListPage = () => {
 
                             <button
                                 onClick={() => navigate(`/service-packages/${pkg.id}`)}
-                                className="w-full flex items-center justify-center gap-2 py-3 bg-gray-50 text-gray-700 font-bold rounded-2xl group-hover:bg-blue-600 group-hover:text-white transition-all duration-300 shadow-sm"
+                                className="mt-auto w-full flex items-center justify-center gap-2 py-3 bg-gray-50 text-gray-700 font-bold rounded-2xl group-hover:bg-blue-600 group-hover:text-white transition-all duration-300 shadow-sm"
                             >
                                 <span className="text-sm">Xem chi tiết</span>
                                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
