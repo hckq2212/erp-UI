@@ -145,12 +145,8 @@ export const TaskDetailPage = () => {
         (currentUserRole === 'ADMIN' || isSameUser(currentUserId, task?.lastSubmittedById || task?.lastSubmittedBy?.id));
 
     const canDelegate = !isProjectOnHold && (isAccount || isPM || isAdminOverride);
-    const canAddSubtask = canDelegate &&
-        !task?.parentTaskId &&
-        (!task?.subtasks || task?.subtasks?.length === 0) &&
-        task?.performerType === 'INTERNAL' &&
-        ['PENDING', 'NOT_STARTED', 'DOING', 'REWORKING', 'OVERDUE', 'AWAITING_SUPPORT', 'REJECTED'].includes(task?.status) &&
-        !['ON_HOLD', 'COMPLETED', 'CANCELLED'].includes(task?.project?.status);
+    // Ẩn tính năng chia subtask mới trên UI; subtask cũ (nếu có) vẫn hiển thị trong TaskDelegationPanel
+    const canAddSubtask = false;
 
     useEffect(() => {
         if (isResultModalOpen) {
