@@ -267,6 +267,9 @@ export const ContractModal = ({ isOpen, onClose }) => {
     }
   };
 
+  const estimatedSubtotal = calculateTotal();
+  const estimatedTotalWithVat = estimatedSubtotal * 1.08;
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
@@ -672,10 +675,12 @@ export const ContractModal = ({ isOpen, onClose }) => {
         </form>
 
         {/* Footer & Total Price */}
-        <div className="flex items-center justify-between p-6 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-6 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
           <div>
             <div className="text-xs text-gray-500 font-semibold">TỔNG GIÁ TRỊ TẠM TÍNH</div>
-            <div className="text-xl font-bold text-blue-600">{calculateTotal().toLocaleString('vi-VN')} đ</div>
+            <div className="text-xl font-bold text-blue-600">{estimatedSubtotal.toLocaleString('vi-VN')} đ</div>
+            <div className="mt-2 text-xs font-semibold text-gray-500">TỔNG CỘNG CÓ VAT (8%)</div>
+            <div className="text-xl font-bold text-blue-600">{estimatedTotalWithVat.toLocaleString('vi-VN')} đ</div>
           </div>
           <div className="flex gap-3">
             <button

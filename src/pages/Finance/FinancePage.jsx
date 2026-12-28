@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
     Wallet,
@@ -47,7 +48,7 @@ export const FinancePage = () => {
     const initialRange = useMemo(() => getPresetRange('this_month', new Date()), []);
     const [rangeStart, setRangeStart] = useState(initialRange.start);
     const [rangeEnd, setRangeEnd] = useState(initialRange.end);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/finance');
     const [debtStatusFilter, setDebtStatusFilter] = useState('ALL'); // ALL | HAS_DEBT | NO_DEBT
     const [lastRefreshedAt, setLastRefreshedAt] = useState(null);
 

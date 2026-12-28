@@ -4,7 +4,7 @@ import { useTableFeatures } from '../../hooks/useTableFeatures';
 import { Pagination } from '../ui/Pagination';
 import { cn } from '../../utils/cn';
 
-export const TeamsTable = ({ teams = [] }) => {
+export const TeamsTable = ({ teams = [], filterKey }) => {
     const navigate = useNavigate();
     const {
         data: paginatedTeams,
@@ -14,7 +14,9 @@ export const TeamsTable = ({ teams = [] }) => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(teams, { initialSort: { key: 'name', direction: 'ascending' } });
+    } = useTableFeatures(teams, {
+        initialSort: { key: 'name', direction: 'ascending' }, listKey: '/teams', filterKey
+    });
 
     const getSortIcon = (key) => {
         if (sortConfig?.key !== key) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;

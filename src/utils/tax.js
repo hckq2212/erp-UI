@@ -3,9 +3,10 @@ import { BASE_URL } from '../store/api';
 /**
  * Tra cứu thông tin doanh nghiệp theo Mã Số Thuế (MST) qua Backend Proxy (có cache Redis)
  * @param {string} taxId - Mã số thuế (10 hoặc 13 chữ số)
+ * @param {{signal?: AbortSignal}} options
  * @returns {Promise<{name: string, address: string, status?: string, internationalName?: string, shortName?: string, taxDepartment?: string} | null>}
  */
-export const fetchTaxInfo = async (taxId) => {
+export const fetchTaxInfo = async (taxId, { signal } = {}) => {
   if (!taxId) return null;
 
   // Làm sạch mã số thuế: bỏ khoảng trắng và dấu gạch ngang
@@ -19,6 +20,7 @@ export const fetchTaxInfo = async (taxId) => {
   try {
     const response = await fetch(`${BASE_URL}/customers/tax-lookup/${cleanTaxId}`, {
       method: 'GET',
+      signal,
       credentials: 'include',
       headers: {
         'Accept': 'application/json',
@@ -42,7 +44,7 @@ export const fetchTaxInfo = async (taxId) => {
     }
     return null;
   } catch (error) {
-    console.error('Error fetching tax info via backend proxy:', error);
+    if (error.name !== 'AbortError') console.error('Error fetching tax info via backend proxy:', error);
     return null;
   }
 };

@@ -1,3 +1,4 @@
+import { useClampListPage, useListSearchState, useListState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -85,11 +86,11 @@ export const AnnouncementsPage = () => {
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
   const isManager = MANAGE_ROLES.includes(user?.role);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [category, setCategory] = useState('');
-  const [status, setStatus] = useState('');
-  const [scopeType, setScopeType] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useListSearchState('/announcements');
+  const [category, setCategory] = useListState('/announcements', 'category', '');
+  const [status, setStatus] = useListState('/announcements', 'status', '');
+  const [scopeType, setScopeType] = useListState('/announcements', 'scopeType', '');
+  const [page, setPage] = useListState('/announcements', 'page', 1);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
 
   const [markAsRead] = useMarkAnnouncementAsReadMutation();
@@ -108,7 +109,8 @@ export const AnnouncementsPage = () => {
     scopeType: scopeType || undefined,
   }), [page, searchTerm, category, status, scopeType]);
 
-  const { data, isLoading, error } = useGetAnnouncementsQuery(queryParams);
+  const { data, currentData, isLoading, error } = useGetAnnouncementsQuery(queryParams);
+  useClampListPage(page, currentData?.totalPages, setPage);
   const [deleteAnnouncement] = useDeleteAnnouncementMutation();
 
   const announcements = data?.data || [];

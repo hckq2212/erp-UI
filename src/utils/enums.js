@@ -282,20 +282,18 @@ export const JOB_CATEGORY_OPTIONS = [
 export const JOB_LEVEL_LABELS = {
   A: 'A',
   B: 'B',
-  C: 'C'
+  C: 'C',
+  UNCLASSIFIED: 'Không phân loại'
 };
 
 export const JOB_LEVEL_COLORS = {
   A: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   B: 'bg-blue-50 text-blue-700 border-blue-100',
-  C: 'bg-amber-50 text-amber-700 border-amber-100'
+  C: 'bg-amber-50 text-amber-700 border-amber-100',
+  UNCLASSIFIED: 'bg-gray-100 text-gray-600 border-gray-200'
 };
 
-export const JOB_LEVEL_OPTIONS = [
-  { value: 'A', label: JOB_LEVEL_LABELS.A },
-  { value: 'B', label: JOB_LEVEL_LABELS.B },
-  { value: 'C', label: JOB_LEVEL_LABELS.C }
-];
+export const JOB_LEVEL_OPTIONS = Object.entries(JOB_LEVEL_LABELS).map(([value, label]) => ({ value, label }));
 
 export const JOB_PERFORMER_TYPE = {
   INTERNAL: "Nội bộ",

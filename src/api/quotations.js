@@ -19,6 +19,31 @@ export const quotationsApi = api.injectEndpoints({
       query: (id) => `/quotations/${id}`,
       providesTags: (result, error, id) => [{ type: 'Quotations', id }],
     }),
+    getQuotationExportPreview: builder.query({
+      query: (id) => `/quotations/${id}/export-preview`,
+      keepUnusedDataFor: 0,
+    }),
+    downloadQuotation: builder.mutation({
+      query: ({ id, deliverables, format }) => ({
+        url: `/quotations/${id}/export`,
+        method: 'POST',
+        body: { deliverables, format },
+        responseHandler: async (response) => {
+          if (!response.ok) {
+            return response.json().catch(() => ({ message: 'Máy chủ không thể xuất báo giá.' }));
+          }
+          const file = await response.blob();
+          const signature = await file.slice(0, 5).text();
+          if (format === 'pdf' ? signature !== '%PDF-' : !signature.startsWith('PK\u0003\u0004')) {
+            return { message: `Máy chủ chưa trả về báo giá dạng ${format === 'pdf' ? 'PDF' : 'Excel'}.` };
+          }
+          const disposition = response.headers.get('content-disposition');
+          const fileName = disposition?.match(/\bfilename="?([^";]+)/i)?.[1]?.trim();
+          return { url: URL.createObjectURL(file), fileName };
+        },
+        validateStatus: (response, result) => response.ok && Boolean(result?.url),
+      }),
+    }),
     getQuotationsByOpportunity: builder.query({
       query: (opportunityId) => `/quotations/opportunity/${opportunityId}`,
       providesTags: (result, error, opportunityId) =>
@@ -117,6 +142,8 @@ export const quotationsApi = api.injectEndpoints({
 export const {
   useGetQuotationsQuery,
   useGetQuotationQuery,
+  useGetQuotationExportPreviewQuery,
+  useDownloadQuotationMutation,
   useGetQuotationsByOpportunityQuery,
   useCreateQuotationMutation,
   useUpdateQuotationMutation,

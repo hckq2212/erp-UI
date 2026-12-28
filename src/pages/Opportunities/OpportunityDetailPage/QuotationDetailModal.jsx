@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Briefcase,
   CheckCircle,
+  Download,
   Edit,
   FileText,
   Paperclip,
@@ -23,6 +24,7 @@ import {
 } from '../../../components/quotations/QuotationServicePricingTable';
 import { getFilePreviewUrl } from '../../../utils/cloudinary';
 import { formatNumber } from '../../../utils/format';
+import { QuotationExportModal } from './QuotationExportModal';
 
 export const QuotationDetailModal = ({
   quotationId,
@@ -42,6 +44,7 @@ export const QuotationDetailModal = ({
 
   const [isRejectingMode, setIsRejectingMode] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [exportQuotationId, setExportQuotationId] = useState(null);
 
   const pricingItems = useMemo(() => (quotation?.details || []).map((detail, index) => {
     const sellingPrice = Number(detail.sellingPrice || 0);
@@ -70,10 +73,11 @@ export const QuotationDetailModal = ({
       serviceId,
       opportunityServiceId: detail.opportunityServiceId || detail.opportunityService?.id || opportunityService?.id,
       serviceName: detail.name || detail.service?.name || 'Dịch vụ',
+      description: detail.description,
       quantity,
       packageQuantity,
       norm: isPackageService ? quantity / packageQuantity : 1,
-      packageKey: isPackageService ? detail.servicePackageId || packageName : undefined,
+      packageKey: isPackageService ? detail.packageKey || detail.servicePackageId || packageName : undefined,
       packageName: isPackageService ? packageName : 'STANDALONE',
       servicePackageId: detail.servicePackageId,
       unit: detail.service?.unit || detail.unit || '',
@@ -205,6 +209,7 @@ export const QuotationDetailModal = ({
                   items={pricingItems}
                   priceType="custom"
                   mode="readonly"
+                  showServiceDescriptions
                   emptyMessage="Báo giá chưa có dịch vụ."
                 />
               </div>
@@ -214,7 +219,7 @@ export const QuotationDetailModal = ({
                   Brief
                 </label>
                 <p className="mb-4 text-left text-sm italic text-gray-400">
-                  {opportunity.description || 'Không có mô tả'}
+                  {opportunity?.description || 'Không có mô tả'}
                 </p>
               </div>
 
@@ -292,6 +297,16 @@ export const QuotationDetailModal = ({
         </div>
 
         <div className="flex gap-3 border-t border-gray-100 bg-gray-50/50 px-6 py-4">
+          {quotation?.id === quotationId && (
+            <button
+              type="button"
+              onClick={() => setExportQuotationId(quotationId)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-purple-200 bg-white px-4 py-3 font-bold text-purple-700 hover:bg-purple-50"
+            >
+              <Download className="h-5 w-5" />
+              Tải báo giá
+            </button>
+          )}
           {quotation && quotation.status === 'REJECTED' && (
             <button
               onClick={() => onEdit(quotation)}
@@ -307,7 +322,7 @@ export const QuotationDetailModal = ({
             (opportunity?.status === 'PENDING_QUOTE_APPROVAL' ||
               opportunity?.status === 'QUOTATION_DRAFTING' ||
               quotation.type === 'ADDENDUM') &&
-            (currentUser.role === 'BOD' || currentUser.role === 'ADMIN') && (
+            (currentUser?.role === 'BOD' || currentUser?.role === 'ADMIN') && (
               <>
                 {!isRejectingMode && (
                   <button
@@ -340,6 +355,13 @@ export const QuotationDetailModal = ({
             )}
         </div>
       </div>
+      {exportQuotationId && exportQuotationId === quotationId && (
+        <QuotationExportModal
+          key={exportQuotationId}
+          quotationId={exportQuotationId}
+          onClose={() => setExportQuotationId(null)}
+        />
+      )}
     </div>
   );
 };

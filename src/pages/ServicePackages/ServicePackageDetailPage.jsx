@@ -359,6 +359,7 @@ export const ServicePackageDetailPage = () => {
                                 <tbody className="divide-y divide-gray-50">
                                     {(isEditing ? formData.items : packageData.items || []).map((item, index) => {
                                         const serviceInfo = services.find(s => String(s.id) === String(item.serviceId));
+                                        const serviceDescription = (serviceInfo ? serviceInfo.description : item.service?.description)?.trim();
 
                                         return (
                                             <tr key={index} className="hover:bg-gray-50/50 transition-colors group">
@@ -381,7 +382,7 @@ export const ServicePackageDetailPage = () => {
                                                                 ) : (
                                                                     <div className="w-6 flex-shrink-0" />
                                                                 )}
-                                                                <div className="flex-1 flex flex-col">
+                                                                <div className="min-w-0 flex-1 flex flex-col">
                                                                     {isEditing ? (
                                                                         <Select
                                                                             options={getServiceOptions(index)}
@@ -400,11 +401,17 @@ export const ServicePackageDetailPage = () => {
                                                                             {item.service?.name || serviceInfo?.name || 'Dịch vụ không xác định'}
                                                                         </p>
                                                                     )}
+                                                                    {serviceDescription && (
+                                                                        <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-relaxed text-gray-500">
+                                                                            {serviceDescription}
+                                                                        </p>
+                                                                    )}
                                                                     {isExpanded && hasJobs && (
                                                                         <ul className="mt-2 space-y-1.5 pl-4 border-l-2 border-gray-100">
                                                                             {jobs.map((sj, jIdx) => (
-                                                                                <li key={jIdx} className="text-gray-500 text-[11px] font-semibold list-disc ml-3">
-                                                                                    {sj.job?.name || 'Hạng mục không xác định'} {sj.quantity > 1 ? `(x${sj.quantity})` : ''}
+                                                                                <li key={jIdx} className="text-gray-500 text-[11px] list-disc ml-3">
+                                                                                    <strong className="font-bold">{sj.job?.name || 'Hạng mục không xác định'}</strong>
+                                                                                    {sj.quantity > 1 && ` (x${sj.quantity})`}
                                                                                 </li>
                                                                             ))}
                                                                         </ul>
@@ -470,7 +477,7 @@ export const ServicePackageDetailPage = () => {
                                     ) : (
                                         <tr className="bg-gray-50/50 border-t border-gray-100 font-bold">
                                             <td colSpan={isEditing ? 3 : 3} className="px-8 py-4 text-gray-900 text-left uppercase tracking-widest text-md">
-                                                Tổng cộng
+                                                Tổng cộng ( chưa có VAT )
                                             </td>
                                             <td className=" pr-7 py-2 text-right text-md font-black text-blue-700">
                                                 {formatCurrency(calculatedTotalPrice)}

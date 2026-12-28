@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { useGetTeamsQuery } from '../../api/teams';
@@ -8,7 +9,7 @@ import { TableFilters } from '../../components/ui/TableFilters';
 import { useGetMeQuery } from '../../api/auth';
 
 export const TeamsPage = () => {
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/teams');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const { data: teamsData, isLoading } = useGetTeamsQuery();
     const { data: user } = useGetMeQuery();
@@ -60,7 +61,7 @@ export const TeamsPage = () => {
             />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <TeamsTable teams={teams} />
+                <TeamsTable teams={teams} filterKey={searchTerm} />
             </div>
 
             <TeamModal

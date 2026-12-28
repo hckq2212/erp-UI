@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useListState } from './useListSearchState';
 
 /**
  * Custom hook to handle sorting and pagination for table data.
@@ -9,9 +10,13 @@ import { useState, useMemo } from 'react';
  * @param {Object} options.initialSort - Initial sorting configuration { key, direction }.
  * @returns {Object} Sorting and pagination state and helper functions.
  */
-export const useTableFeatures = (data = [], { itemsPerPage = 10, initialSort = null, remote = false, totalItems: remoteTotal = 0 } = {}) => {
-    const [sortConfig, setSortConfig] = useState(initialSort);
-    const [currentPage, setCurrentPage] = useState(1);
+export const useTableFeatures = (data = [], {
+    itemsPerPage = 10, initialSort = null, remote = false, totalItems: remoteTotal = 0,
+    listKey, filterKey, isLoading = false
+} = {}) => {
+    const [sortConfig, setSortConfig] = useListState(listKey, 'sort', initialSort);
+    const [pagination, setPagination] = useListState(listKey, 'pagination', { page: 1, filterKey });
+    const requestedPage = pagination.filterKey === filterKey ? pagination.page : 1;
 
     // Sorting Logic
     const sortedData = useMemo(() => {
@@ -61,6 +66,25 @@ export const useTableFeatures = (data = [], { itemsPerPage = 10, initialSort = n
 
     // Pagination Logic
     const totalPages = remote ? Math.ceil(remoteTotal / itemsPerPage) : Math.ceil(sortedData.length / itemsPerPage);
+    const currentPage = listKey && !remote && !isLoading
+        ? Math.min(requestedPage, Math.max(1, totalPages))
+        : requestedPage;
+
+    useEffect(() => {
+        if (pagination.filterKey !== filterKey || pagination.page !== currentPage) {
+            setPagination({ page: currentPage, filterKey });
+        }
+    }, [currentPage, filterKey, pagination, setPagination]);
+
+    const setCurrentPage = (page) => {
+        setPagination((previous) => ({
+            page: typeof page === 'function'
+                ? page(previous.filterKey === filterKey ? previous.page : 1)
+                : page,
+            filterKey
+        }));
+    };
+
     const paginatedData = useMemo(() => {
         if (remote) return data; // Bypass client-side slicing if remote
         const start = (currentPage - 1) * itemsPerPage;
@@ -74,6 +98,7 @@ export const useTableFeatures = (data = [], { itemsPerPage = 10, initialSort = n
         } else if (sortConfig && sortConfig.key === key && sortConfig.direction === 'descending') {
             // Reset sort
             setSortConfig(null);
+            setCurrentPage(1);
             return;
         }
         setSortConfig({ key, direction });

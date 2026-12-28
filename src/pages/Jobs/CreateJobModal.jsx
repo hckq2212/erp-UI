@@ -23,7 +23,7 @@ const jobSchema = z.object({
     sampleDocumentUrl: z.string().trim().max(2048, 'Link tài liệu mẫu không được vượt quá 2048 ký tự').refine((val) => !val || /^https?:\/\/\S+$/i.test(val), 'Link tài liệu mẫu phải bắt đầu bằng http:// hoặc https://').optional().default(''),
     defaultPerformerType: z.enum(['INTERNAL', 'EXTERNAL']).default('INTERNAL'),
     categories: z.array(z.string()).optional().default([]),
-    level: z.enum(['A', 'B', 'C']).default('A'),
+    level: z.enum(JOB_LEVEL_OPTIONS.map(({ value }) => value)).default('A'),
     responsibleRole: z.enum([
         'CONTENT_CREATOR',
         'EDITOR',

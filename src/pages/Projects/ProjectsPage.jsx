@@ -1,11 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useClampListPage, useListSearchState } from '../../hooks/useListSearchState';
 import { ProjectTable } from '../../components/projects/ProjectTable';
 import { TableFilters } from '../../components/ui/TableFilters';
 import { PROJECT_STATUS_LABELS } from '../../utils/enums';
 import { useGetProjectsQuery } from '../../api/projects';
 
 export const ProjectsPage = () => {
-    const [filters, setFilters] = useState({
+    const [filters, setFilters] = useListSearchState('/projects', {
         search: '',
         status: 'ALL',
         page: 1,
@@ -14,7 +15,7 @@ export const ProjectsPage = () => {
         sortDir: 'DESC'
     });
 
-    const { data, isLoading } = useGetProjectsQuery(filters);
+    const { data, currentData, isLoading } = useGetProjectsQuery(filters);
     const projects = data?.data || [];
     const meta = data?.meta || { total: 0, page: 1, limit: 10, totalPages: 0 };
 
@@ -32,6 +33,7 @@ export const ProjectsPage = () => {
     const handlePageChange = (newPage) => {
         setFilters(prev => ({ ...prev, page: newPage }));
     };
+    useClampListPage(filters.page, currentData?.meta?.totalPages, handlePageChange);
 
     const handleSortChange = (sortBy, sortDir) => {
         setFilters(prev => ({ ...prev, sortBy, sortDir, page: 1 }));

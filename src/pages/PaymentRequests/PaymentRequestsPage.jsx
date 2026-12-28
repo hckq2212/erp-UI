@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -57,7 +58,7 @@ export const PaymentRequestsPage = () => {
     const { id: idParam } = useParams();
     const selectedId = idParam || null;
 
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useListSearchState('/payment-requests');
     const [typeFilter, setTypeFilter] = useState('ALL');
     const [approvalFilter, setApprovalFilter] = useState('ALL');
     const [paymentFilter, setPaymentFilter] = useState('ALL');

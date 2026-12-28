@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState } from 'react';
 import {
   Upload, Search, Download, Trash2, FileText, Pencil, History, RefreshCcw,
@@ -65,7 +66,7 @@ export const DocumentLibraryPage = () => {
   const { data: me } = useGetMeQuery();
   const canManage = MANAGE_ROLES.includes(me?.role);
 
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useListSearchState('/document-library');
   const [category, setCategory] = useState('all');
   const [selectedTags, setSelectedTags] = useState([]);
   const [fromDate, setFromDate] = useState('');

@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useGetVendorsQuery } from '../../api/vendors';
 import { formatCurrency } from '../../utils/format';
 import { Store, Mail, Phone, MapPin, Plus, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
@@ -16,7 +17,7 @@ export const VendorsPage = () => {
     const { data: vendorsData = [], isLoading } = useGetVendorsQuery();
     const { data: me } = useGetMeQuery();
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/vendors');
 
     const vendors = useMemo(() => {
         const rawData = Array.isArray(vendorsData) ? vendorsData : (vendorsData?.data || []);
@@ -35,7 +36,9 @@ export const VendorsPage = () => {
         setCurrentPage,
         totalPages,
         totalItems
-    } = useTableFeatures(vendors, { initialSort: { key: 'name', direction: 'ascending' } });
+    } = useTableFeatures(vendors, {
+        initialSort: { key: 'name', direction: 'ascending' }, listKey: '/vendors', filterKey: searchTerm, isLoading
+    });
 
     const getSortIcon = (key) => {
         if (sortConfig?.key !== key) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;

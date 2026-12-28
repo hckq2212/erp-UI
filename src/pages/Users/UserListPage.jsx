@@ -1,3 +1,4 @@
+import { useListSearchState } from '../../hooks/useListSearchState';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, Search, ChevronRight, Mail, Phone, Shield, Plus, LayoutGrid, List } from 'lucide-react';
@@ -32,7 +33,7 @@ const UserAvatar = ({ user, size = 'md' }) => {
 
 export const UserListPage = () => {
     const navigate = useNavigate();
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useListSearchState('/users');
     const [roleFilter, setRoleFilter] = useState('ALL');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [viewMode, setViewMode] = useState('list'); // 'grid' | 'list'
