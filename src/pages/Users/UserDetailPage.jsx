@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetUserQuery, useUpdateUserLaborContractsMutation, useUpdateUserMutation } from '../../api/users';
-import { USER_ROLE_COLORS, USER_ROLE } from '../../utils/enums';
+import { USER_ROLE_COLORS, USER_ROLE, USER_ROLE_OPTIONS } from '../../utils/enums';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 import { toast } from 'react-toastify';
 import { UserTasksSection } from '../../components/users/UserTasksSection';
@@ -9,7 +9,7 @@ import { DocumentPreviewModal } from '../../components/common/DocumentPreviewMod
 import {
     X, Upload, FileText, Download, Eye, Loader2,
     ArrowLeft, CheckCircle, Mail, Phone, User,
-    Link2, ExternalLink, Calendar, MessageSquare, Power, RotateCcw
+    Link2, ExternalLink, Calendar, MessageSquare, Power, RotateCcw, Shield
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { formatDateToDDMMYYYY } from '../../utils/format';
@@ -45,6 +45,7 @@ export const UserDetailPage = () => {
     const [updateUserLaborContracts, { isLoading: isSavingContracts }] = useUpdateUserLaborContractsMutation();
     const [updateUser, { isLoading: isUpdatingStatus }] = useUpdateUserMutation();
     const [isStatusConfirmOpen, setIsStatusConfirmOpen] = useState(false);
+    const [draftRole, setDraftRole] = useState('');
 
     // Chat navigation state & actions
     const { data: currentUser } = useGetMeQuery();
@@ -55,6 +56,21 @@ export const UserDetailPage = () => {
     const isAccountInactive = user?.account?.isActive === false;
     const isUserLocked = user?.isLocked || isAccountInactive;
     const canManageUserStatus = !isSelf && !user?.isLocked && (currentUser?.role === 'BOD' || currentUser?.role === 'ADMIN');
+    const canChangeRole = !isSelf && !user?.isLocked && currentUser?.role === 'ADMIN';
+    const currentRole = user?.account?.role || '';
+    const effectiveRole = draftRole || currentRole;
+    const hasRoleChange = Boolean(canChangeRole && effectiveRole && effectiveRole !== currentRole);
+
+    const handleChangeRole = async () => {
+        if (!user?.id || !hasRoleChange || isUpdatingStatus) return;
+        try {
+            await updateUser({ id: user.id, role: effectiveRole }).unwrap();
+            setDraftRole('');
+            toast.success('Cập nhật vai trò nhân sự thành công');
+        } catch (err) {
+            toast.error(err?.data?.message || err?.message || 'Không thể cập nhật vai trò nhân sự');
+        }
+    };
 
     const handleToggleUserStatus = async () => {
         if (!user?.id || isUpdatingStatus) return;
@@ -370,6 +386,38 @@ export const UserDetailPage = () => {
                                             </button>
                                         )}
                                     </div>
+                                    {canChangeRole && (
+                                        <div className="bg-gray-50 p-3 rounded-2xl space-y-2">
+                                            <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
+                                                <Shield className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                                                <span>Đổi vai trò hệ thống</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <select
+                                                    value={effectiveRole}
+                                                    onChange={(e) => setDraftRole(e.target.value)}
+                                                    disabled={isUpdatingStatus}
+                                                    className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                                                >
+                                                    {USER_ROLE_OPTIONS.map((opt) => (
+                                                        <option key={opt.value} value={opt.value}>
+                                                            {opt.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                {hasRoleChange && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleChangeRole}
+                                                        disabled={isUpdatingStatus}
+                                                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#F38820] hover:bg-[#d97616] text-white transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+                                                    >
+                                                        {isUpdatingStatus ? 'Đang lưu...' : 'Lưu'}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                     {user.portfolioUrl && (
                                         <a href={user.portfolioUrl} target="_blank" rel="noreferrer"
                                             className="flex items-center gap-3 text-sm text-blue-600 bg-blue-50 p-3 rounded-2xl hover:bg-blue-100 transition-colors">
