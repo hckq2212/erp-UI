@@ -338,6 +338,7 @@ export const TaskTable = ({
     const [approvingTaskId, setApprovingTaskId] = useState(null);
     const [startingTaskId, setStartingTaskId] = useState(null);
     const dragSelectionRef = useRef({ isDragging: false, checked: true, touchedTaskIds: new Set() });
+    const mouseDownHandledRef = useRef(false);
 
     const applyTaskSelection = (taskId, checked) => {
         setSelectedTasks(prev => {
@@ -348,9 +349,11 @@ export const TaskTable = ({
     };
 
     const handleTaskCheckboxMouseDown = (event, task) => {
-        if (!isTaskSelectable(task)) return;
+        if (event.button !== 0 || !isTaskSelectable(task)) return;
         event.preventDefault();
         event.stopPropagation();
+
+        mouseDownHandledRef.current = event.target instanceof HTMLInputElement;
 
         const nextChecked = !selectedTasks.includes(task.id);
         dragSelectionRef.current = {
@@ -370,6 +373,11 @@ export const TaskTable = ({
     };
 
     const stopTaskCheckboxDrag = () => {
+        if (mouseDownHandledRef.current) {
+            setTimeout(() => {
+                mouseDownHandledRef.current = false;
+            }, 0);
+        }
         if (!dragSelectionRef.current.isDragging) return;
         dragSelectionRef.current = { isDragging: false, checked: true, touchedTaskIds: new Set() };
     };
@@ -1175,11 +1183,11 @@ export const TaskTable = ({
                                                             disabled={!isTaskSelectable(task)}
                                                             checked={selectedTasks.includes(task.id)}
                                                             onChange={(e) => {
-                                                                if (e.target.checked) {
-                                                                    setSelectedTasks(prev => [...prev, task.id]);
-                                                                } else {
-                                                                    setSelectedTasks(prev => prev.filter(id => id !== task.id));
+                                                                if (mouseDownHandledRef.current) {
+                                                                    mouseDownHandledRef.current = false;
+                                                                    return;
                                                                 }
+                                                                applyTaskSelection(task.id, e.target.checked);
                                                             }}
                                                         />
                                                     </td>
