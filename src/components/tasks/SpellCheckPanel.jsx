@@ -3,6 +3,7 @@ import { SpellCheck, Download, X, Loader2, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Button } from '../ui/Button';
 import { SpellCheckWhitelist } from './SpellCheckWhitelist';
+import { downloadProtectedFile } from '../../utils/downloadProtectedFile';
 import {
   useListSpellCheckSheetsMutation,
   useListSpellCheckSheetsFromUrlMutation,
@@ -14,7 +15,6 @@ import {
 
 const SUPPORTED_EXTENSIONS = ['txt', 'csv', 'xlsx', 'xlsm'];
 const SHEET_EXTENSIONS = ['xlsx', 'xlsm'];
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') || '/api';
 
 export const getFileExtension = (name = '') => name.split('.').pop()?.toLowerCase() || '';
 
@@ -49,6 +49,7 @@ export const SpellCheckPanel = ({ file, fileUrl, fileName, onStatusChange }) => 
   const [sheets, setSheets] = useState(null);
   const [selectedSheets, setSelectedSheets] = useState([]);
   const [sheetSearch, setSheetSearch] = useState('');
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const [listSheets, { isLoading: isLoadingSheetsFile }] = useListSpellCheckSheetsMutation();
   const [listSheetsFromUrl, { isLoading: isLoadingSheetsUrl }] = useListSpellCheckSheetsFromUrlMutation();
@@ -302,14 +303,23 @@ export const SpellCheckPanel = ({ file, fileUrl, fileName, onStatusChange }) => 
           )}
           <div className="flex items-center gap-2">
             {errorCount > 0 && (
-              <a
-                href={`${BASE_URL}/spelling-check/${jobId}/pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+              <button
+                type="button"
+                disabled={isDownloadingPdf}
+                onClick={async () => {
+                  setIsDownloadingPdf(true);
+                  try {
+                    await downloadProtectedFile(`/spelling-check/${jobId}/pdf`, `spell_report_${jobId}.pdf`);
+                  } catch (err) {
+                    toast.error(err?.message || 'Không thể tải báo cáo PDF');
+                  } finally {
+                    setIsDownloadingPdf(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Download className="w-3.5 h-3.5" /> Tải báo cáo PDF
-              </a>
+                {isDownloadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Tải báo cáo PDF
+              </button>
             )}
             <button type="button" onClick={handleCancel} className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600">
               <X className="w-3.5 h-3.5" /> Kiểm tra lại

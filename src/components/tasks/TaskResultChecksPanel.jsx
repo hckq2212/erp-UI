@@ -8,6 +8,7 @@ import { ScanScopePreviewModal } from './ScanScopePreviewModal';
 import { QcBatchPanel, QcMismatchRow } from './QcBatchPanel';
 import { HelpTip } from '../ui/HelpTip';
 import { locateQcItem, locateSpellItem, regionRef } from '../../utils/sheetScope';
+import { downloadProtectedFile } from '../../utils/downloadProtectedFile';
 import {
   useGetTaskResultCheckQuery,
   useLazyGetTaskResultCheckPreviewQuery,
@@ -16,8 +17,6 @@ import {
   useFinalizeResultCheckMutation,
   useRerunResultCheckMutation,
 } from '../../api/taskResultChecks';
-
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') || '/api';
 
 const groupByToken = (items) => {
   const map = new Map();
@@ -61,6 +60,7 @@ const CheckStateBox = ({ status, errorMessage, label, onRetry, isRetrying, canRe
 
 export const TaskResultChecksPanel = ({ taskId, projectId }) => {
   const [pollMs, setPollMs] = useState(30000);
+  const [downloadingFormat, setDownloadingFormat] = useState(null);
   const { data: record, isLoading } = useGetTaskResultCheckQuery(taskId, {
     pollingInterval: pollMs,
     skip: !taskId,
@@ -584,22 +584,40 @@ export const TaskResultChecksPanel = ({ taskId, projectId }) => {
         )}
         {isFinalized && (
           <>
-            <a
-              href={`${BASE_URL}/task-result-checks/task/${taskId}/pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+            <button
+              type="button"
+              disabled={downloadingFormat !== null}
+              onClick={async () => {
+                setDownloadingFormat('pdf');
+                try {
+                  await downloadProtectedFile(`/task-result-checks/task/${taskId}/pdf`, `task_${taskId}_check.pdf`);
+                } catch (err) {
+                  toast.error(err?.message || 'Không thể xuất báo cáo PDF');
+                } finally {
+                  setDownloadingFormat(null);
+                }
+              }}
+              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Download className="w-3.5 h-3.5" /> Xuất PDF
-            </a>
-            <a
-              href={`${BASE_URL}/task-result-checks/task/${taskId}/xlsx`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline"
+              {downloadingFormat === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Xuất PDF
+            </button>
+            <button
+              type="button"
+              disabled={downloadingFormat !== null}
+              onClick={async () => {
+                setDownloadingFormat('xlsx');
+                try {
+                  await downloadProtectedFile(`/task-result-checks/task/${taskId}/xlsx`, `task_${taskId}_check.xlsx`);
+                } catch (err) {
+                  toast.error(err?.message || 'Không thể xuất file Excel');
+                } finally {
+                  setDownloadingFormat(null);
+                }
+              }}
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Xuất Excel (đã tô màu)
-            </a>
+              {downloadingFormat === 'xlsx' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />} Xuất Excel (đã tô màu)
+            </button>
           </>
         )}
       </div>
