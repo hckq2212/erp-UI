@@ -35,6 +35,7 @@ export const UserListPage = () => {
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useListSearchState('/users');
     const [roleFilter, setRoleFilter] = useState('ALL');
+    const [statusFilter, setStatusFilter] = useState('ALL');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [viewMode, setViewMode] = useState('list'); // 'grid' | 'list'
 
@@ -43,6 +44,8 @@ export const UserListPage = () => {
 
     const canAddUser = currentUser?.role === 'BOD' || currentUser?.role === 'ADMIN';
 
+    const isUserInactive = (user) => Boolean(user?.isLocked || user?.account?.isActive === false);
+
     const filteredUsers = users.filter(user => {
         const matchesSearch =
             user.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -50,8 +53,13 @@ export const UserListPage = () => {
             user.account?.email?.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesRole = roleFilter === 'ALL' || user.account?.role === roleFilter;
+        const inactive = isUserInactive(user);
+        const matchesStatus =
+            statusFilter === 'ALL' ||
+            (statusFilter === 'ACTIVE' && !inactive) ||
+            (statusFilter === 'INACTIVE' && inactive);
 
-        return matchesSearch && matchesRole;
+        return matchesSearch && matchesRole && matchesStatus;
     });
 
     const getRoleBadgeColor = (role) => {
@@ -116,6 +124,16 @@ export const UserListPage = () => {
                             ))}
                         </select>
 
+                        <select
+                            className="px-4 py-2 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500 transition-all font-medium text-gray-700 min-w-[155px] text-sm"
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                        >
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="ACTIVE">Đang hoạt động</option>
+                            <option value="INACTIVE">Ngừng hoạt động</option>
+                        </select>
+
                         <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shrink-0">
                             <button
                                 type="button"
@@ -146,19 +164,28 @@ export const UserListPage = () => {
 
             {viewMode === 'grid' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredUsers.map((user) => (
+                    {filteredUsers.map((user) => {
+                        const inactive = isUserInactive(user);
+                        return (
                         <div
                             key={user.id}
                             onClick={() => navigate(`/users/${user.id}`)}
-                            className="group bg-white p-5 rounded-2xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer"
+                            className={`group bg-white p-5 rounded-2xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer ${inactive ? 'opacity-75' : ''}`}
                         >
                             <div className="flex items-start justify-between mb-4">
                                 <div className="flex items-center gap-4">
                                     <UserAvatar user={user} size="lg" />
                                     <div>
-                                        <h3 className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
-                                            {user.fullName}
-                                        </h3>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h3 className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
+                                                {user.fullName}
+                                            </h3>
+                                            {inactive && (
+                                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-100">
+                                                    {user.isLocked ? 'Bị khóa' : 'Ngừng hoạt động'}
+                                                </span>
+                                            )}
+                                        </div>
                                         <p className="text-xs text-gray-500 font-mono">@{user.account?.username}</p>
                                     </div>
                                 </div>
@@ -184,7 +211,8 @@ export const UserListPage = () => {
                                 </span>
                             </div>
                         </div>
-                    ))}
+                    );
+                    })}
                 </div>
             ) : (
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -200,19 +228,28 @@ export const UserListPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {filteredUsers.map((user) => (
+                                {filteredUsers.map((user) => {
+                                    const inactive = isUserInactive(user);
+                                    return (
                                     <tr
                                         key={user.id}
                                         onClick={() => navigate(`/users/${user.id}`)}
-                                        className="group hover:bg-blue-50/40 transition-colors cursor-pointer"
+                                        className={`group hover:bg-blue-50/40 transition-colors cursor-pointer ${inactive ? 'opacity-75' : ''}`}
                                     >
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <UserAvatar user={user} size="md" />
                                                 <div>
-                                                    <h3 className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors text-sm">
-                                                        {user.fullName}
-                                                    </h3>
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <h3 className="font-bold text-gray-900 group-hover:text-blue-600 transition-colors text-sm">
+                                                            {user.fullName}
+                                                        </h3>
+                                                        {inactive && (
+                                                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-100">
+                                                                {user.isLocked ? 'Bị khóa' : 'Ngừng hoạt động'}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <p className="text-xs text-gray-500 font-mono">@{user.account?.username}</p>
                                                 </div>
                                             </div>
@@ -240,7 +277,8 @@ export const UserListPage = () => {
                                             </span>
                                         </td>
                                     </tr>
-                                ))}
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
@@ -252,7 +290,7 @@ export const UserListPage = () => {
                     <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                     <p className="text-gray-500 font-medium text-lg">Không tìm thấy nhân sự phù hợp</p>
                     <button
-                        onClick={() => { setSearchTerm(''); setRoleFilter('ALL'); }}
+                        onClick={() => { setSearchTerm(''); setRoleFilter('ALL'); setStatusFilter('ALL'); }}
                         className="text-blue-600 font-bold mt-2 hover:underline"
                     >
                         Xóa bộ lọc

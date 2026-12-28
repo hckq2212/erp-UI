@@ -153,7 +153,11 @@ export const TaskCreateModal = memo(({ isOpen, onClose }) => {
     const currentUser = useSelector(selectCurrentUser);
     const { data: usersResult = [] } = useGetUsersQuery();
     const { data: teamsResult = [] } = useGetTeamsQuery();
-    const users = useMemo(() => Array.isArray(usersResult) ? usersResult : (usersResult?.data || []), [usersResult]);
+    const users = useMemo(
+        () => (Array.isArray(usersResult) ? usersResult : (usersResult?.data || []))
+            .filter(u => !u.isLocked && u.account?.isActive !== false),
+        [usersResult]
+    );
     const teams = useMemo(() => Array.isArray(teamsResult) ? teamsResult : (teamsResult?.data || []), [teamsResult]);
     const currentUserId = getCurrentUserId(currentUser);
     const isAdminOrBod = PROJECT_MANAGEMENT_ROLES.includes(currentUser?.role);

@@ -363,7 +363,8 @@ export const ProjectDetailPage = () => {
   const navigate = useNavigate();
   const { data: project, isLoading, error } = useGetProjectQuery(id);
   const { data: budgetSummary, isLoading: isLoadingBudget } = useGetProjectBudgetSummaryQuery(id, { skip: !id });
-  const { data: pmUsers = [] } = useGetUsersQuery({ role: 'PM' });
+  const { data: rawPmUsers = [] } = useGetUsersQuery({ role: 'PM' });
+  const pmUsers = rawPmUsers.filter((pm) => !pm.isLocked && pm.account?.isActive !== false);
   const [assignProject, { isLoading: isAssigningProject }] = useAssignProjectMutation();
   const [confirmProject, { isLoading: isConfirming }] = useConfirmProjectMutation();
   const [syncProjectServiceJobs, { isLoading: isSyncingServiceJobs }] = useSyncProjectServiceJobsMutation();

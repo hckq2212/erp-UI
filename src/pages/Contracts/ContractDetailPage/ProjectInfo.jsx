@@ -9,7 +9,8 @@ import { hasTeamMemberRole } from '../../../utils/teamMember';
 
 export const ProjectInfo = ({ project, formatDate, navigate, contractId }) => {
   const { data: user } = useGetMeQuery();
-  const { data: pmUsers = [] } = useGetUsersQuery({ role: 'PM' });
+  const { data: rawPmUsers = [] } = useGetUsersQuery({ role: 'PM' });
+  const pmUsers = rawPmUsers.filter((pm) => !pm.isLocked && pm.account?.isActive !== false);
   const [assignProject, { isLoading }] = useAssignProjectMutation();
   const projectManager = useMemo(() => (
     project?.team?.members?.find((member) => hasTeamMemberRole(member, 'PROJECT_MANAGER'))?.user || null

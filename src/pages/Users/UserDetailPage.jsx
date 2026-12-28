@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useGetUserQuery, useUpdateUserLaborContractsMutation } from '../../api/users';
+import { useGetUserQuery, useUpdateUserLaborContractsMutation, useUpdateUserMutation } from '../../api/users';
 import { USER_ROLE_COLORS, USER_ROLE } from '../../utils/enums';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 import { toast } from 'react-toastify';
@@ -9,7 +9,7 @@ import { DocumentPreviewModal } from '../../components/common/DocumentPreviewMod
 import {
     X, Upload, FileText, Download, Eye, Loader2,
     ArrowLeft, CheckCircle, Mail, Phone, User,
-    Link2, ExternalLink, Calendar, MessageSquare
+    Link2, ExternalLink, Calendar, MessageSquare, Power, RotateCcw
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { formatDateToDDMMYYYY } from '../../utils/format';
@@ -43,6 +43,8 @@ export const UserDetailPage = () => {
     const navigate = useNavigate();
     const { data: user, isLoading, error } = useGetUserQuery(id);
     const [updateUserLaborContracts, { isLoading: isSavingContracts }] = useUpdateUserLaborContractsMutation();
+    const [updateUser, { isLoading: isUpdatingStatus }] = useUpdateUserMutation();
+    const [isStatusConfirmOpen, setIsStatusConfirmOpen] = useState(false);
 
     // Chat navigation state & actions
     const { data: currentUser } = useGetMeQuery();
@@ -50,7 +52,21 @@ export const UserDetailPage = () => {
     const [isStartingChat, setIsStartingChat] = useState(false);
 
     const isSelf = currentUser?.id === user?.id;
-    const isUserLocked = user?.isLocked || (user?.account && !user?.account?.isActive);
+    const isAccountInactive = user?.account?.isActive === false;
+    const isUserLocked = user?.isLocked || isAccountInactive;
+    const canManageUserStatus = !isSelf && !user?.isLocked && (currentUser?.role === 'BOD' || currentUser?.role === 'ADMIN');
+
+    const handleToggleUserStatus = async () => {
+        if (!user?.id || isUpdatingStatus) return;
+        const nextActive = isAccountInactive;
+        try {
+            await updateUser({ id: user.id, isActive: nextActive }).unwrap();
+            toast.success(nextActive ? 'Đã kích hoạt lại nhân sự' : 'Đã chuyển nhân sự sang ngừng hoạt động');
+            setIsStatusConfirmOpen(false);
+        } catch (err) {
+            toast.error(err?.data?.message || err?.message || 'Không thể cập nhật trạng thái nhân sự');
+        }
+    };
 
     const handleStartChat = async () => {
         if (!user?.id || isSelf || isUserLocked) return;
@@ -288,14 +304,14 @@ export const UserDetailPage = () => {
                                                 ? "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
                                                 : "bg-[#F38820] hover:bg-[#d97616] text-white shadow-orange-200"
                                         )}
-                                        title={isUserLocked ? "Tài khoản nhân sự này đang bị khóa" : "Nhắn tin trao đổi công việc"}
+                                        title={isUserLocked ? (user?.isLocked ? "Tài khoản nhân sự này đang bị khóa" : "Nhân sự đã ngừng hoạt động") : "Nhắn tin trao đổi công việc"}
                                     >
                                         {isStartingChat ? (
                                             <Loader2 className="w-4 h-4 animate-spin text-white" />
                                         ) : (
                                             <MessageSquare className="w-4 h-4" />
                                         )}
-                                        <span>{isUserLocked ? "Tài khoản bị khóa" : "Nhắn tin"}</span>
+                                        <span>{isUserLocked ? (user?.isLocked ? "Tài khoản bị khóa" : "Ngừng hoạt động") : "Nhắn tin"}</span>
                                     </button>
                                 ) : (
                                     <button
@@ -330,11 +346,29 @@ export const UserDetailPage = () => {
                                         <User className="w-4 h-4 text-blue-500 shrink-0" />
                                         <span>Tài khoản: <span className="font-bold text-gray-900">{user.account?.username}</span></span>
                                     </div>
-                                    <div className="flex items-center gap-3 text-sm text-gray-600 bg-gray-50 p-3 rounded-2xl">
-                                        <div className={cn("w-2 h-2 rounded-full shrink-0", user.account?.isActive && !user.isLocked ? "bg-emerald-500" : "bg-rose-500")} />
-                                        <span>Trạng thái: <span className={cn("font-bold", user.account?.isActive && !user.isLocked ? "text-emerald-600" : "text-rose-600")}>
-                                            {user.account?.isActive && !user.isLocked ? "Đang hoạt động" : "Bị khóa"}
-                                        </span></span>
+                                    <div className="flex items-center justify-between gap-2 text-sm text-gray-600 bg-gray-50 p-3 rounded-2xl">
+                                        <div className="flex items-center gap-3">
+                                            <div className={cn("w-2 h-2 rounded-full shrink-0", user.account?.isActive && !user.isLocked ? "bg-emerald-500" : "bg-rose-500")} />
+                                            <span>Trạng thái: <span className={cn("font-bold", user.account?.isActive && !user.isLocked ? "text-emerald-600" : "text-rose-600")}>
+                                                {user.isLocked ? "Bị khóa" : user.account?.isActive === false ? "Ngừng hoạt động" : "Đang hoạt động"}
+                                            </span></span>
+                                        </div>
+                                        {canManageUserStatus && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsStatusConfirmOpen(true)}
+                                                disabled={isUpdatingStatus}
+                                                className={cn(
+                                                    "px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0",
+                                                    isAccountInactive
+                                                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
+                                                        : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                                                )}
+                                            >
+                                                {isAccountInactive ? <RotateCcw className="w-3.5 h-3.5" /> : <Power className="w-3.5 h-3.5" />}
+                                                <span>{isAccountInactive ? "Kích hoạt lại" : "Ngừng hoạt động"}</span>
+                                            </button>
+                                        )}
                                     </div>
                                     {user.portfolioUrl && (
                                         <a href={user.portfolioUrl} target="_blank" rel="noreferrer"
@@ -510,6 +544,53 @@ export const UserDetailPage = () => {
                 url={previewUrl}
                 fileName={previewFile?.name || 'Hợp đồng lao động'}
             />
+
+            {isStatusConfirmOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+                    <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-5">
+                        <div className="flex items-start gap-3">
+                            <div className={cn(
+                                "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0",
+                                isAccountInactive ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
+                            )}>
+                                {isAccountInactive ? <RotateCcw className="w-5 h-5" /> : <Power className="w-5 h-5" />}
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-bold text-gray-900">
+                                    {isAccountInactive ? 'Kích hoạt lại nhân sự?' : 'Ngừng hoạt động nhân sự?'}
+                                </h3>
+                                <p className="text-sm text-gray-600">
+                                    {isAccountInactive
+                                        ? `Nhân sự ${user.fullName} sẽ có thể đăng nhập lại và xuất hiện trong danh sách giao việc.`
+                                        : `Nhân sự ${user.fullName} sẽ bị chặn đăng nhập và loại khỏi danh sách giao việc mới, nhưng vẫn giữ hồ sơ & lịch sử công việc.`}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex items-center justify-end gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsStatusConfirmOpen(false)}
+                                disabled={isUpdatingStatus}
+                                className="px-4 py-2.5 rounded-xl text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleToggleUserStatus}
+                                disabled={isUpdatingStatus}
+                                className={cn(
+                                    "px-5 py-2.5 rounded-xl text-sm font-bold text-white flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60",
+                                    isAccountInactive ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
+                                )}
+                            >
+                                {isUpdatingStatus && <Loader2 className="w-4 h-4 animate-spin" />}
+                                <span>{isAccountInactive ? 'Kích hoạt lại' : 'Xác nhận ngừng'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
