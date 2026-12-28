@@ -1,41 +1,50 @@
+import { BASE_URL } from '../store/api';
+
 /**
- * Fetch business information from Xinvoice by tax ID.
- * @param {string} taxId - The tax ID to fetch info for (10 or 13 digits)
+ * Tra cứu thông tin doanh nghiệp theo Mã Số Thuế (MST) qua Backend Proxy (có cache Redis)
+ * @param {string} taxId - Mã số thuế (10 hoặc 13 chữ số)
  * @param {{signal?: AbortSignal}} options
- * @returns {Promise<{name: string, address: string, status?: string, internationalName?: string, shortName?: string} | null>}
+ * @returns {Promise<{name: string, address: string, status?: string, internationalName?: string, shortName?: string, taxDepartment?: string} | null>}
  */
 export const fetchTaxInfo = async (taxId, { signal } = {}) => {
   if (!taxId) return null;
 
-  // Clean tax ID: remove spaces and dashes
+  // Làm sạch mã số thuế: bỏ khoảng trắng và dấu gạch ngang
   const cleanTaxId = taxId.replace(/[\s-]/g, '');
 
-  // Basic validation: 10 or 13 digits
+  // Kiểm tra định dạng: 10 chữ số hoặc 13 chữ số
   if (!/^\d{10}(\d{3})?$/.test(cleanTaxId)) {
     return null;
   }
 
   try {
-    const response = await fetch(`https://api.xinvoice.vn/gdt-api/tax-payer/${cleanTaxId}`, { signal });
+    const response = await fetch(`${BASE_URL}/customers/tax-lookup/${cleanTaxId}`, {
+      method: 'GET',
+      signal,
+      credentials: 'include',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+
     if (!response.ok) {
       return null;
     }
 
     const res = await response.json();
-    const data = res?.code === '00' ? res.data : res;
-    const name = typeof data?.name === 'string' ? data.name.trim() : '';
-    if (!name) return null;
-
-    return {
-      name,
-      address: typeof data.address === 'string' ? data.address.trim() : '',
-      status: data.status,
-      internationalName: data.internationalName || '',
-      shortName: data.shortName || ''
-    };
+    if (res && res.data && res.data.name) {
+      return {
+        name: res.data.name,
+        address: res.data.address || '',
+        status: res.data.status,
+        internationalName: res.data.internationalName || '',
+        shortName: res.data.shortName || '',
+        taxDepartment: res.data.taxDepartment || '',
+      };
+    }
+    return null;
   } catch (error) {
-    if (error.name !== 'AbortError') console.error('Error fetching tax info:', error);
+    if (error.name !== 'AbortError') console.error('Error fetching tax info via backend proxy:', error);
     return null;
   }
 };
-

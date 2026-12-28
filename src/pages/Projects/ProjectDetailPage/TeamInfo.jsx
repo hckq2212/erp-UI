@@ -219,6 +219,7 @@ export const TeamInfo = ({ team, isOnHold = false, isClosed = false, project }) 
         members.filter(member => isSameUser(member.user?.id, userId)).flatMap(getTeamMemberRoles)
     );
     const availableUsers = users.filter(user => {
+        if (user.isLocked || user.account?.isActive === false) return false;
         const hasExcludedAccountRole = user.accounts?.some(account =>
             PROJECT_MEMBER_EXCLUDED_ACCOUNT_ROLES.includes(account.role)
         ) || PROJECT_MEMBER_EXCLUDED_ACCOUNT_ROLES.includes(getUserAccountRole(user));

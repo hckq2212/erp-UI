@@ -318,7 +318,7 @@ export const TaskDelegationPanel = ({
                         <div className={hasStaffingNotice ? "mt-6" : ""}>
                             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-4">
                                 <h2 className="text-lg font-bold text-gray-900">Danh sách công việc con</h2>
-                                {canDelegate && !subtaskBlockedReason && (
+                                {false && canDelegate && !subtaskBlockedReason && (
                                     <div className="flex flex-wrap gap-2">
                                         <Button
                                             onClick={openCreateSubtaskModal}

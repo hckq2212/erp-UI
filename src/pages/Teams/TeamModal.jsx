@@ -13,7 +13,8 @@ export const TeamModal = ({ isOpen, onClose }) => {
     const [leadId, setLeadId] = useState('');
     const [members, setMembers] = useState([]); // [{ userId, role }]
 
-    const { data: users } = useGetUsersQuery();
+    const { data: rawUsers } = useGetUsersQuery();
+    const users = rawUsers?.filter(u => !u.isLocked && u.account?.isActive !== false);
     const [createTeam, { isLoading: isCreating }] = useCreateTeamMutation();
     const [addMember] = useAddTeamMemberMutation();
     const [changeLead] = useChangeLeadMutation();
